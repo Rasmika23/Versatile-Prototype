@@ -1,0 +1,261 @@
+---
+/**
+ * Plot page (spec section 6). It has to stand alone as a shared WhatsApp link: its own preview,
+ * key facts and contact options, with nothing depending on the home page.
+ * Status rules: Under offer → stays listed, enquiries open. Sold → page stays live with a banner
+ * and similar plots. Hidden → no page; the URL redirects to /land.
+ */
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Scene from '../../components/Scene.astro';
+import Icon from '../../components/Icon.astro';
+import SplitText from '../../components/SplitText.astro';
+import PlotCard from '../../components/PlotCard.astro';
+import EnquiryForm from '../../components/EnquiryForm.astro';
+import SouthCoastMap from '../../components/SouthCoastMap.astro';
+import Lightbox from '../../components/Lightbox.astro';
+import {
+  PLOTS, SITE, STATUS_LABEL, TENURE_LABEL, UTILITY_LABEL, USE_LABEL, PERCH_M2, PERCHES_PER_ACRE,
+  areaOf, distanceText, extentText, fmt, priceText, similarPlots, toAcres, toM2, waLink, type Plot,
+} from '../../data/prototype';
+
+export function getStaticPaths() {
+  return PLOTS.map((plot) => ({ params: { slug: plot.slug }, props: { plot } }));
+}
+const { plot: p } = Astro.props as { plot: Plot };
+if (p.status === 'hidden') return Astro.redirect('/land', 301);
+
+const area = areaOf(p);
+const pageUrl = new URL(`/land/${p.slug}`, Astro.site).href;
+const wa = waLink(p, pageUrl);
+const price = priceText(p);
+const similar = similarPlots(p);
+const sold = p.status === 'sold';
+
+const facts = [
+  { k: 'Extent', v: `${p.extentPerches} perches`, sub: `${fmt(toM2(p.extentPerches))} m² · ${+toAcres(p.extentPerches).toFixed(3)} acres` },
+  { k: 'Price', v: price.lkr, sub: [price.usd, price.perPerch].filter(Boolean).join(' · ') || 'Ask for details' },
+  { k: 'Tenure', v: TENURE_LABEL[p.tenure], sub: p.tenure === 'leasehold' ? 'Long lease, terms on request' : 'Title reviewed by Versatile' },
+  { k: 'Distance to beach', v: distanceText(p.beachMetres), sub: area.name },
+  { k: 'Road access', v: p.roadAccess ?? '—', sub: 'Vehicle access to the boundary' },
+  { k: 'Utilities', v: p.utilities.map((u) => UTILITY_LABEL[u]).join(', ') || '—', sub: 'Connections confirmed on site visit' },
+];
+
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'RealEstateListing',
+    name: p.title,
+    url: pageUrl,
+    datePosted: p.listedDate,
+    description: p.description,
+    offers: p.priceDisplay === 'show' && p.priceLkr ? { '@type': 'Offer', price: p.priceLkr, priceCurrency: 'LKR', availability: sold ? 'https://schema.org/SoldOut' : 'https://schema.org/InStock' } : undefined,
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Home', item: 'https://versatile.lk/' },
+      { '@type': 'ListItem', position: 2, name: 'Land', item: 'https://versatile.lk/land' },
+      { '@type': 'ListItem', position: 3, name: p.title, item: pageUrl },
+    ],
+  },
+];
+const handles = [
+  { t: 'Title checks', d: 'Title chain, survey plan and encumbrances reviewed by an Attorney-at-Law, explained in plain English.' },
+  { t: 'Permits', d: 'Local authority, Coast Conservation and company approvals, filed in the right order.' },
+  { t: 'Development', d: 'Vetted architects and builders, contracts reviewed and stage payments protected.' },
+];
+---
+<BaseLayout
+  title={`${p.title} · ${p.ref}`}
+  description={`${p.ref}: ${extentText(p)} in ${area.name}, ${area.district}. ${price.lkr}. ${TENURE_LABEL[p.tenure]}. Title reviewed by Versatile.`}
+  headerTone="light"
+  waHref={wa}
+  plotRef={p.ref}
+  jsonLd={jsonLd}
+  floatingWa={false}
+>
+  <div class="pt-[calc(var(--header-h)+var(--frame)+1.5rem)]">
+    {sold && (
+      <div class="container-x mb-6">
+        <p class="flex flex-wrap items-center gap-3 rounded-2xl bg-ink px-5 py-4 text-sand">
+          <span class="badge badge-sold bg-sand! text-ink!">Sold</span>
+          This plot has been sold. The page stays live so shared links keep working.
+          <a href="#similar" class="font-semibold underline underline-offset-4">See similar plots</a>
+        </p>
+      </div>
+    )}
+
+    <!-- Breadcrumb + heading -->
+    <div class="container-x">
+      <nav aria-label="Breadcrumb" class="text-sm text-ink-soft">
+        <!-- each crumb is a full 44px tap target; the negative margin keeps the visual alignment -->
+        <ol class="-mx-1.5 flex flex-wrap items-center gap-x-0.5">
+          <li><a href="/" class="tap inline-flex items-center justify-center px-1.5 hover:text-ink">Home</a></li><li aria-hidden="true">/</li>
+          <li><a href="/land" class="tap inline-flex items-center justify-center px-1.5 hover:text-ink">Land</a></li><li aria-hidden="true">/</li>
+          <li><a href={`/land?area=${p.area}`} class="tap inline-flex items-center justify-center px-1.5 hover:text-ink">{area.name}</a></li><li aria-hidden="true">/</li>
+          <li aria-current="page" class="px-1.5 font-semibold text-ink">{p.ref}</li>
+        </ol>
+      </nav>
+      <div class="mt-4 flex flex-wrap items-end justify-between gap-6">
+        <div class="min-w-0">
+          <div class="flex flex-wrap items-center gap-2" data-inview style="--y:.75rem">
+            <span class={`badge badge-${p.status}`}>{STATUS_LABEL[p.status]}</span>
+            <span class="rounded-full border border-mist bg-card px-3 py-1 text-xs font-semibold tracking-wider">{p.ref}</span>
+            <span class="flex items-center gap-1.5 text-sm text-ink-soft"><Icon name="pin" size={16} class="text-clay" /> {area.name}, {area.district} district</span>
+          </div>
+          <SplitText as="h1" class="t-lg mt-5 max-w-[18ch]" text={p.title} />
+        </div>
+        <p class="font-display text-[clamp(2rem,1.6rem+1.4vw,2.8rem)] leading-none text-jungle" data-inview style="--d:150ms">{price.lkr}<span class="mt-2 block font-sans text-sm text-ink-soft md:text-right">{price.usd}</span></p>
+      </div>
+    </div>
+
+    <!-- Gallery -->
+    <div class="container-x mt-8">
+      <div class="grid gap-2 md:grid-cols-4 md:grid-rows-2 md:gap-3">
+        <button type="button" data-lb-open="0" class="group relative overflow-hidden rounded-[1.25rem] md:col-span-3 md:row-span-2" data-clip aria-label="Open photo 1 full screen">
+          <Scene visual={p.photos[0]} ratio="3:2" seed={`${p.ref}-0`} class="h-full object-cover transition-transform duration-700 group-hover:scale-[1.03]" />
+          <span class="absolute bottom-4 left-4 inline-flex items-center gap-2 rounded-full bg-card/90 px-4 py-2 text-sm font-medium backdrop-blur"><Icon name="expand" size={16} /> {p.photos.length} photos</span>
+        </button>
+        {p.photos.slice(1, 3).map((ph, i) => (
+          <button type="button" data-lb-open={i + 1} class="group relative hidden overflow-hidden rounded-[1.25rem] md:block" data-clip style={`--d:${(i + 1) * 120}ms`} aria-label={`Open photo ${i + 2} full screen`}>
+            <Scene visual={ph} ratio="3:2" seed={`${p.ref}-${i + 1}`} class="h-full object-cover transition-transform duration-700 group-hover:scale-[1.04]" />
+            {i === 1 && p.photos.length > 3 && <span class="absolute inset-0 grid place-items-center bg-ink/45 font-medium text-sand">+{p.photos.length - 3} more</span>}
+          </button>
+        ))}
+      </div>
+      <!-- phones: swipeable thumbnail strip, snapping thumb by thumb -->
+      <div class="no-scrollbar -mx-[var(--gutter)] mt-2 flex snap-x snap-mandatory scroll-px-[var(--gutter)] gap-2 overflow-x-auto overscroll-x-contain px-[var(--gutter)] md:hidden" aria-label="More photos" data-lenis-prevent>
+        {p.photos.slice(1).map((ph, i) => (
+          <button type="button" data-lb-open={i + 1} class="w-[38%] max-w-44 shrink-0 snap-start overflow-hidden rounded-xl" aria-label={`Open photo ${i + 2}`}>
+            <Scene visual={ph} ratio="3:2" seed={`${p.ref}-${i + 1}`} />
+          </button>
+        ))}
+      </div>
+    </div>
+
+    <!-- Body + enquiry panel -->
+    <div class="container-x mt-12 grid gap-12 lg:grid-cols-12 lg:gap-14">
+      <div class="min-w-0 lg:col-span-7 xl:col-span-8">
+        <!-- Key facts: 2 columns on phones, 3 from 640px; back to 2 beside the lg sidebar, 3 again from xl. -->
+        <section aria-labelledby="facts-title">
+          <h2 id="facts-title" class="eyebrow text-clay"><span class="rule mr-3"></span>Key facts</h2>
+          <dl class="mt-6 grid grid-cols-2 overflow-hidden rounded-[1.25rem] bg-mist sm:grid-cols-3 lg:grid-cols-2 xl:grid-cols-3" style="gap:1px">
+            {facts.map((f, i) => (
+              <div class="min-w-0 bg-card p-4 sm:p-5 md:p-6" data-inview style={`--d:${i * 60}ms;--y:1rem`}>
+                <dt class="text-xs font-semibold uppercase tracking-[0.14em] text-ink-soft">{f.k}</dt>
+                <dd class="break-safe mt-2 font-display text-[clamp(1.3rem,1.15rem+0.6vw,1.6rem)] leading-tight">{f.v}</dd>
+                <dd class="break-safe mt-1 text-sm text-ink-soft">{f.sub}</dd>
+              </div>
+            ))}
+          </dl>
+          <p class="mt-3 text-sm text-ink-soft">1 perch = {PERCH_M2} m² · {PERCHES_PER_ACRE} perches = 1 acre · USD at LKR {SITE.usdRate} (approx., set in CMS)</p>
+        </section>
+
+        <!-- Description -->
+        <section class="mt-16" aria-labelledby="about-title">
+          <h2 id="about-title" class="eyebrow text-clay"><span class="rule mr-3"></span>About this plot</h2>
+          <p class="mt-6 font-display text-[1.65rem] leading-[1.3] md:text-[2rem]" data-inview>{p.description}</p>
+          <ul class="mt-8 grid gap-3 sm:grid-cols-2">
+            {p.highlights.map((h, i) => (
+              <li class="flex gap-3 rounded-xl bg-sand p-4" data-inview style={`--d:${i * 70}ms;--y:1rem`}><Icon name="check" size={20} class="mt-0.5 shrink-0 text-clay" />{h}</li>
+            ))}
+          </ul>
+          <p class="mt-6 flex flex-wrap gap-2" aria-label="Suitable for">
+            {p.suitableFor.map((u) => <span class="rounded-full border border-mist px-4 py-1.5 text-sm">Suits a {USE_LABEL[u].toLowerCase()}</span>)}
+          </p>
+        </section>
+
+        <!-- What Versatile handles -->
+        <section class="mt-16 rounded-[1.5rem] bg-jungle p-6 text-sand sm:p-7 md:p-10" aria-labelledby="handles-title" data-inview>
+          <p class="eyebrow text-sand/60">With this plot</p>
+          <h2 id="handles-title" class="mt-3 text-[clamp(2rem,1.6rem+1.6vw,3rem)]">What Versatile handles</h2>
+          <div class="mt-8 grid gap-6 sm:grid-cols-3">
+            {handles.map((h, i) => (
+              <div class="border-t border-sand/20 pt-5"><p class="font-sans text-xs tracking-[0.18em] text-clay">0{i + 1}</p><p class="mt-2 font-display text-[1.6rem]">{h.t}</p><p class="mt-2 text-[0.95rem] text-sand/75">{h.d}</p></div>
+            ))}
+          </div>
+          <a href="/how-we-work" class="btn btn-light mt-8">How we work <Icon name="arrow" size={16} class="btn-arrow" /></a>
+        </section>
+
+        <!-- Location -->
+        <section class="mt-16" aria-labelledby="loc-title">
+          <h2 id="loc-title" class="eyebrow text-clay"><span class="rule mr-3"></span>Approximate location</h2>
+          <div class="mt-6" data-inview><SouthCoastMap plots={[p]} highlight={p.ref} radius caption={`Approximate area near ${area.name}. The exact position is shared once you enquire.`} /></div>
+          <ul class="mt-5 grid gap-2 text-[0.98rem] sm:grid-cols-3">
+            {p.landmarks.map((l) => <li class="flex items-center gap-2"><Icon name="pin" size={16} class="text-clay" />{l}</li>)}
+          </ul>
+        </section>
+      </div>
+
+      <!-- Enquiry panel -->
+      <aside class="lg:col-span-5 xl:col-span-4" aria-labelledby="enquire-title">
+        <div class="rounded-[1.5rem] bg-card p-6 ring-1 ring-mist md:p-8 lg:sticky lg:top-[calc(var(--header-h)+2rem)]" id="enquire">
+          {sold ? (
+            <>
+              <h2 id="enquire-title" class="text-[2.2rem]">This plot is sold</h2>
+              <p class="mt-3 text-ink-soft">Suda often knows of similar land before it is listed. Tell him what you are looking for.</p>
+              <a href="#similar" class="btn btn-primary mt-6 w-full">See similar plots</a>
+              <a href={waLink(undefined, undefined, `Hi Suda, I saw that ${p.ref} is sold. Do you have anything similar in ${area.name}?`)} class="btn btn-wa mt-3 w-full"><Icon name="whatsapp" /> Ask about similar land</a>
+            </>
+          ) : (
+            <>
+              <p class="eyebrow text-clay">Enquire · {p.ref}</p>
+              <h2 id="enquire-title" class="mt-3 text-[2.2rem] leading-none">Interested in this plot?</h2>
+              <p class="mt-3 text-[0.98rem] text-ink-soft">WhatsApp opens with the plot reference already written in.</p>
+              <div class="mt-6 grid gap-3">
+                <a href={wa} class="btn btn-wa w-full" data-plot-ref={p.ref}><Icon name="whatsapp" /> WhatsApp Suda</a>
+                <a href={`tel:${SITE.phone}`} class="btn btn-outline w-full text-jungle" data-plot-ref={p.ref}><Icon name="phone" size={18} /> Call {SITE.phoneDisplay}</a>
+              </div>
+              <div class="my-7 flex items-center gap-4 text-xs uppercase tracking-[0.16em] text-ink-soft"><span class="h-px flex-1 bg-mist"></span>or send a note<span class="h-px flex-1 bg-mist"></span></div>
+              <EnquiryForm id="plot" variant="short" plotRef={p.ref} waHref={wa} />
+            </>
+          )}
+        </div>
+      </aside>
+    </div>
+
+    <!-- Similar plots -->
+    <section id="similar" class="panel mt-24 scroll-mt-28 bg-sand py-20 md:py-24" aria-labelledby="similar-title">
+      <div class="container-x">
+        <div class="flex flex-wrap items-end justify-between gap-6">
+          <SplitText as="h2" id="similar-title" class="t-lg max-w-[14ch]" text="Similar *plots*" />
+          <a href="/land" class="btn btn-outline text-jungle">All land <Icon name="arrow" size={16} class="btn-arrow" /></a>
+        </div>
+        <div class="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          {similar.map((o, i) => <PlotCard plot={o} delay={i * 100} />)}
+        </div>
+      </div>
+    </section>
+
+    <!-- Disclaimer -->
+    <section class="container-x py-12" aria-label="Disclaimer">
+      <p class="max-w-[90ch] text-sm text-ink-soft">
+        <strong class="text-ink">Disclaimer (placeholder; the client supplies the final wording).</strong>
+        Details are given in good faith and are believed correct, but they do not form an offer or a contract. Extents, prices and distances are approximate.
+        Buyers should rely on their own inspection and legal advice. Overseas buyers should ask how they can lawfully hold land before committing.
+      </p>
+    </section>
+  </div>
+
+  <!-- Mobile/tablet bottom bar (< 1024px): enquiry within one tap. The floating WhatsApp button is off on plot pages. -->
+  {!sold && (
+    <div class="plot-bar fixed inset-x-0 bottom-0 z-40 border-t border-mist bg-card/95 backdrop-blur lg:hidden">
+      <div class="mx-auto grid max-w-xl grid-cols-[minmax(0,1fr)_auto_auto] gap-2 px-[var(--gutter)] pt-3">
+        <a href={wa} class="btn btn-wa min-w-0 px-4" data-plot-ref={p.ref}><Icon name="whatsapp" /> WhatsApp</a>
+        <a href={`tel:${SITE.phone}`} class="btn btn-outline px-0 text-jungle w-12" aria-label={`Call ${SITE.phoneDisplay}`} data-plot-ref={p.ref}><Icon name="phone" size={18} /></a>
+        <button type="button" class="btn btn-primary px-5" data-open-enquiry data-plot-ref={p.ref} data-wa-href={wa}>Enquire</button>
+      </div>
+    </div>
+  )}
+
+  <!-- Spacer under the footer so the fixed bar never covers the last footer links. -->
+  {!sold && <div slot="after" class="plot-bar-spacer lg:hidden" aria-hidden="true"></div>}
+  <Lightbox slot="after" photos={p.photos} seed={p.ref} title={p.title} />
+</BaseLayout>
+
+<style>
+  .plot-bar { padding-bottom: max(0.75rem, env(safe-area-inset-bottom)); }
+  /* 44px buttons + 12px top padding + bottom padding (safe-area aware) */
+  .plot-bar-spacer { height: calc(44px + 0.75rem + max(0.75rem, env(safe-area-inset-bottom))); }
+</style>

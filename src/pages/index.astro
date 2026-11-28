@@ -1,0 +1,245 @@
+---
+/**
+ * Home (spec section 5). Job: explain who Versatile is in ten seconds and send visitors to Land or to contact.
+ * Section order: hero → trust strip → proof switcher → five stages → featured land & ventures →
+ * numbers → testimonials → closing call to action with the short form.
+ */
+import { Image } from 'astro:assets';
+import heroPhoto from '../assets/hero.jpg';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import IntroCurtain from '../components/IntroCurtain.astro';
+import SplitText from '../components/SplitText.astro';
+import Scene from '../components/Scene.astro';
+import Icon from '../components/Icon.astro';
+import TrustSwitcher from '../components/TrustSwitcher.astro';
+import ProcessRows from '../components/ProcessRows.astro';
+import PlotCard from '../components/PlotCard.astro';
+import EnquiryForm from '../components/EnquiryForm.astro';
+import {
+  SITE, PROJECTS, TESTIMONIALS, CREDENTIALS, featuredPlots, priceText, areaOf, plotUrl, waLink,
+} from '../data/prototype';
+
+/** Hero background: true = the photo in src/assets/hero.jpg; false = the original drawn coast illustration (kept as a backup). */
+const HERO_PHOTO = true;
+
+const featured = featuredPlots(3);
+const lead = featured[0];
+const wa = waLink();
+const stats = [
+  { to: 12, suffix: '+', label: 'Years at the Bar', note: 'Attorney-at-Law, Notary Public' },
+  { to: 2, suffix: '', label: 'Offices', note: 'Matara & Dikwella' },
+  { to: 5, suffix: '', label: 'End-to-end stages', note: 'Feasibility to operation' },
+  { to: 100, suffix: '%', label: 'Title & legal diligence', note: 'On every listed plot' },
+];
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'LegalService',
+  name: 'Versatile',
+  url: 'https://versatile.lk',
+  telephone: SITE.phone,
+  email: SITE.email,
+  areaServed: 'Southern Province, Sri Lanka',
+  location: SITE.offices.map((o) => ({ '@type': 'Place', name: `${o.name} office`, address: { '@type': 'PostalAddress', addressLocality: o.name, addressCountry: 'LK' } })),
+};
+---
+<BaseLayout
+  title="Land, legal & investment support in the South of Sri Lanka | Versatile"
+  description="Find land in the South of Sri Lanka, with the title checked and the legal work done by an Attorney-at-Law. Plots from Weligama to Tangalle, and support from feasibility to opening day."
+  headerTone="dark"
+  footerCta={false}
+  jsonLd={jsonLd}
+>
+  <IntroCurtain />
+
+  <!-- ───────────── Hero ───────────── -->
+  <!-- min-height, never a fixed height: on short or landscape phones the hero grows instead of clipping. -->
+  <section class="panel mt-[var(--frame)] h-auto min-h-[calc(100svh-2*var(--frame))] bg-jungle text-sand" aria-labelledby="hero-title">
+    <!-- Still image first. The client's hero video (re-encoded under 3 MB, muted, looping) would load here after first paint and be skipped on data-saver connections. -->
+    <div class="absolute inset-0 overflow-hidden" aria-hidden="true">
+      <div class="absolute inset-[-8%_0]" data-parallax-y="0.9">
+        <!--
+          Photo: the build outputs resized WebP copies (800–2400px) and the browser picks the one that fits.
+          Decorative (alt=""): the headline carries the meaning. Backup: the original drawn coast illustration.
+        -->
+        <div class="h-full w-full origin-[50%_60%]" data-hero-zoom>
+          {HERO_PHOTO ? (
+            <Image src={heroPhoto} alt="" width={2400} height={1600} widths={[800, 1280, 1600, 2400]} sizes="100vw" format="webp" quality={78} loading="eager" fetchpriority="high" class="h-full w-full scale-110 object-cover object-[62%_55%] opacity-80" />
+          ) : (
+            <Scene visual={{ scene: 'coast', tone: 'jungle', alt: '' }} ratio="16:9" seed="hero" decorative class="h-full w-full scale-110 object-cover opacity-70" />
+          )}
+        </div>
+      </div>
+      <!-- Jungle tint: keeps the white headline readable over the bright sky and sand of a real photo. -->
+      <div class:list={['absolute inset-0', HERO_PHOTO
+        ? 'bg-[linear-gradient(180deg,rgba(26,56,44,.62)_0%,rgba(26,56,44,.28)_38%,rgba(18,40,31,.9)_100%)]'
+        : 'bg-[linear-gradient(180deg,rgba(26,56,44,.55)_0%,rgba(26,56,44,.15)_40%,rgba(18,40,31,.85)_100%)]']}></div>
+      <!-- Phones: the headline lands on the bright sky, so deepen the tint there. -->
+      {HERO_PHOTO && <div class="absolute inset-0 bg-[rgba(22,48,38,.38)] md:hidden"></div>}
+    </div>
+
+    <div class="container-x relative flex min-h-[calc(100svh-2*var(--frame))] flex-col justify-end pb-8 pt-[calc(var(--header-h)+2rem)] sm:pb-10 md:pb-14 md:pt-[calc(var(--header-h)+3rem)]">
+      <div class="grid items-end gap-8 md:gap-10 lg:grid-cols-12">
+        <div class="min-w-0 lg:col-span-8">
+          <p class="eyebrow text-sand/70" data-inview="manual" style="--y:1rem"><span class="rule mr-3 text-clay"></span>Land · Legal · Investment</p>
+          <SplitText as="h1" id="hero-title" class="t-mega mt-5 md:mt-6" text={'Create\nWhat *Lasts*'} manual delay={60} />
+          <div class="mt-5 flex flex-wrap items-end justify-between gap-x-6 gap-y-4 md:mt-8">
+            <SplitText as="p" class="font-display text-[clamp(1.6rem,1.2rem+1.8vw,2.6rem)] italic leading-[1.05] text-sand/85" text={'In The South\nOf Sri Lanka'} manual delay={420} />
+            <p class="max-w-[34ch] text-[1.0625rem] text-sand/75" data-inview="manual" style="--d:550ms">Land with a checked title, and an Attorney-at-Law to take your venture from the first idea to opening day.</p>
+          </div>
+          <div class="mt-7 flex flex-col gap-3 min-[480px]:flex-row min-[480px]:flex-wrap md:mt-9" data-inview="manual" style="--d:650ms" data-hero-ctas>
+            <a href="/land" class="btn btn-light" data-magnetic>View available land <Icon name="arrow" size={16} class="btn-arrow" /></a>
+            <a href={wa} class="btn btn-wa" data-magnetic><Icon name="whatsapp" /> WhatsApp Suda</a>
+          </div>
+        </div>
+
+        <div class="grid gap-4 sm:grid-cols-2 lg:col-span-4 lg:grid-cols-1" data-hero-cards>
+          <!-- Featured plot preview -->
+          <a href={plotUrl(lead)} class="group flex gap-4 rounded-[1.25rem] bg-sand/10 p-3 ring-1 ring-sand/15 backdrop-blur-md transition-colors hover:bg-sand/15" data-inview="manual" style="--d:750ms" data-spring="nudge">
+            <span class="w-28 shrink-0 self-center overflow-hidden rounded-xl min-[400px]:w-32 md:w-36"><Scene visual={lead.photos[0]} ratio="3:2" seed={lead.ref} /></span>
+            <span class="flex min-w-0 flex-col justify-between gap-1 py-1">
+              <span class="eyebrow text-[0.65rem] text-sand/60">New listing · {lead.ref}</span>
+              <span class="font-display text-[1.35rem] leading-[1.05]">{lead.title}</span>
+              <span class="text-sm text-sand/80">{areaOf(lead).name} · {lead.extentPerches} perches · <span class="whitespace-nowrap">{priceText(lead).short} <span data-spring-target class="inline-block align-[-2px]"><Icon name="arrow" size={14} /></span></span></span>
+            </span>
+          </a>
+          <!-- Credibility card -->
+          <div class="flex items-center gap-4 rounded-[1.25rem] bg-sand p-5 text-ink sm:gap-5" data-inview="manual" style="--d:850ms">
+            <p class="shrink-0 font-display text-[clamp(2.8rem,2.2rem+2vw,3.6rem)] leading-none text-jungle [font-variant-numeric:lining-nums]">12+<span class="block font-sans text-xs font-semibold tracking-[0.18em] text-ink-soft">YRS AT THE BAR</span></p>
+            <p class="min-w-0 border-l border-mist pl-4 text-[0.95rem] leading-snug sm:pl-5">Attorney-at-Law &amp; Notary Public, with offices in <strong>Matara &amp; Dikwella</strong>.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ───────────── Trust strip ───────────── -->
+  <section class="container-x py-8" aria-label="Credentials">
+    <ul class="flex flex-wrap items-center justify-center gap-x-8 gap-y-3 text-center text-[0.95rem] font-medium text-ink-soft md:justify-between">
+      {[...CREDENTIALS, 'Offices in Matara & Dikwella'].map((c, i) => (
+        <li class="flex items-center gap-3" data-inview style={`--d:${i * 60}ms;--y:.75rem`}>
+          <span class="size-1.5 rounded-full bg-clay" aria-hidden="true"></span>{c}
+        </li>
+      ))}
+    </ul>
+  </section>
+
+  <!-- ───────────── Credibility & proof switcher ───────────── -->
+  <TrustSwitcher />
+
+  <!-- ───────────── Five stages ───────────── -->
+  <section id="how-we-work" class="container-x py-24 md:py-32" aria-labelledby="stages-title">
+    <div class="grid gap-8 md:grid-cols-12 md:items-end">
+      <div class="md:col-span-7">
+        <p class="eyebrow text-clay" data-inview><span class="rule mr-3"></span>How we help</p>
+        <SplitText as="h2" id="stages-title" class="t-lg mt-5 max-w-[15ch]" text="From an idea to *opening day,* in five stages." />
+      </div>
+      <div class="md:col-span-5" data-inview style="--d:150ms">
+        <p class="text-[1.1rem] text-ink-soft">Most investors in the South meet the same three problems: titles they can't verify, permits that stall, and builders nobody is holding to account. One adviser covers all five stages, so nothing falls between the gaps.</p>
+        <a href="/how-we-work" class="btn btn-outline mt-6 text-jungle">How we work <Icon name="arrow" size={16} class="btn-arrow" /></a>
+      </div>
+    </div>
+    <div class="mt-14"><ProcessRows /></div>
+  </section>
+
+  <!-- ───────────── Featured land & ventures ───────────── -->
+  <section class="panel bg-sand py-24 md:py-32" aria-labelledby="land-title">
+    <div aria-hidden="true" class="pointer-events-none absolute inset-x-0 top-10 overflow-hidden">
+      <p class="t-ghost text-ghost" data-parallax-x="-0.7">Land · Land · Land</p>
+    </div>
+    <div class="container-x relative">
+      <div class="flex flex-wrap items-end justify-between gap-6">
+        <div>
+          <p class="eyebrow text-clay" data-inview><span class="rule mr-3"></span>Featured land</p>
+          <SplitText as="h2" id="land-title" class="t-lg mt-5 max-w-[14ch]" text="Chosen, walked and *checked.*" />
+        </div>
+        <a href="/land" class="btn btn-primary" data-inview>See all land <Icon name="arrow" size={16} class="btn-arrow" /></a>
+      </div>
+      <!-- 1 column on phones, 2 on tablets, 3 on desktop. The staggered middle card only from lg, where three fit side by side. -->
+      <div class="mt-12 grid gap-6 sm:grid-cols-2 md:mt-14 lg:grid-cols-3 lg:gap-7">
+        {featured.map((p, i) => <PlotCard plot={p} delay={i * 110} class={i === 1 ? 'lg:translate-y-16' : ''} />)}
+      </div>
+
+      <div class="mt-20 grid gap-8 md:grid-cols-12 md:items-end lg:mt-40">
+        <div class="md:col-span-6">
+          <p class="eyebrow text-clay" data-inview><span class="rule mr-3"></span>Built by us</p>
+          <SplitText as="h2" class="t-lg mt-5 max-w-[14ch]" text="We build in the South *ourselves.*" />
+        </div>
+        <p class="text-[1.1rem] text-ink-soft md:col-span-5 md:col-start-8" data-inview style="--d:120ms">Suda's advice comes from building his own ventures, from the first land search through permits to the day the doors opened.</p>
+      </div>
+      <div class="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        {PROJECTS.map((pr, i) => (
+          <article class:list={['group', i === 1 && 'lg:mt-20', i === 2 && 'sm:col-span-2 lg:col-span-1 lg:mt-8']} data-inview style={`--d:${i * 110}ms`}>
+            <div class="relative overflow-hidden rounded-[1.25rem]" data-spring="zoom">
+              <!-- the third card spans both tablet columns, so it switches to a landscape crop there -->
+              <div data-spring-target><Scene visual={pr.visual} ratio="4:5" seed={pr.name} class={i === 2 ? 'sm:max-lg:aspect-[16/9]' : undefined} /></div>
+              <div class:list={['absolute inset-x-0 bottom-0 p-5 pt-16 text-sand md:p-6 md:pt-20', i % 2 ? 'bg-[linear-gradient(0deg,rgba(184,98,58,.92),rgba(184,98,58,0))]' : 'bg-[linear-gradient(0deg,rgba(35,74,58,.95),rgba(35,74,58,0))]']}>
+                <p class="eyebrow text-[0.65rem] text-sand/75">{pr.place}</p>
+                <h3 class="mt-2 text-[2rem]">{pr.name}</h3>
+                <p class="mt-1 text-[0.95rem] text-sand/85">{pr.line}</p>
+              </div>
+              {pr.pending && <span class="absolute right-4 top-4 rounded-full bg-card/90 px-3 py-1 text-xs font-medium text-ink">Photos to come</span>}
+            </div>
+          </article>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- ───────────── By the numbers ───────────── -->
+  <section class="panel mt-[var(--frame)] bg-jungle py-20 text-sand md:py-28" aria-labelledby="numbers-title">
+    <div class="container-x">
+      <div class="flex flex-wrap items-end justify-between gap-6">
+        <SplitText as="h2" id="numbers-title" class="t-lg max-w-[16ch]" text="One adviser, accountable at *every stage.*" />
+        <p class="eyebrow text-sand/60" data-inview>By the numbers</p>
+      </div>
+      <dl class="mt-12 grid grid-cols-1 gap-px overflow-hidden rounded-[1.25rem] bg-sand/15 sm:grid-cols-2 md:mt-16 lg:grid-cols-4">
+        {stats.map((s, i) => (
+          <div class="flex min-w-0 flex-col bg-jungle p-6 md:p-8" data-inview style={`--d:${i * 90}ms`}>
+            <dt class="order-2 mt-4 font-semibold">{s.label}</dt>
+            <dd class="t-stat order-1 font-display"><span data-count-to={s.to}>{s.to}</span><span class="text-clay">{s.suffix}</span></dd>
+            <dd class="order-3 mt-1 text-sm text-sand/60">{s.note}</dd>
+          </div>
+        ))}
+      </dl>
+    </div>
+  </section>
+
+  <!-- ───────────── Testimonials ───────────── -->
+  <!-- 1 column on phones → 2 on tablets (the last card spans both) → 3 on desktop, staggered like the land cards. -->
+  <section class="container-x py-24 md:py-32" aria-labelledby="voices-title">
+    <div>
+      <p class="eyebrow text-clay" data-inview><span class="rule mr-3"></span>Client voices</p>
+      <SplitText as="h2" id="voices-title" class="t-lg mt-5 max-w-[16ch]" text="People who built *with us.*" />
+    </div>
+    <div class="mt-12 grid gap-5 md:mt-14 md:grid-cols-2 md:gap-6 lg:grid-cols-3 lg:gap-7">
+      {TESTIMONIALS.map((t, i) => (
+        <figure class:list={['flex min-w-0 flex-col rounded-[1.25rem] bg-sand p-6 sm:p-8 lg:p-9', i === TESTIMONIALS.length - 1 && 'md:col-span-2 lg:col-span-1', i === 1 && 'lg:translate-y-12']} data-inview data-spring="lift" style={`--d:${i * 100}ms;--y:3rem`}>
+          <span class="font-display text-[4rem] leading-[0.6] text-clay sm:text-[4.5rem]" aria-hidden="true">“</span>
+          <blockquote class="mt-4 flex-1 font-display text-[clamp(1.4rem,1.15rem+0.9vw,1.85rem)] leading-[1.22]">{t.quote}</blockquote>
+          <figcaption class="mt-8 border-t border-mist pt-5">
+            <p class="font-semibold">{t.name} <span class="font-normal text-ink-soft">· {t.origin}</span></p>
+            <p class="text-sm text-ink-soft">{t.project}{t.sample && ' · sample quote'}</p>
+          </figcaption>
+        </figure>
+      ))}
+    </div>
+  </section>
+
+  <!-- ───────────── Closing call to action ───────────── -->
+  <section class="panel bg-jungle text-sand" aria-labelledby="closing-title">
+    <div class="container-x grid gap-14 py-20 md:py-28 lg:grid-cols-12">
+      <div class="lg:col-span-5">
+        <p class="eyebrow text-sand/60" data-inview><span class="rule mr-3 text-clay"></span>Begin with the end in mind</p>
+        <SplitText as="h2" id="closing-title" class="t-xl mt-6" text="Tell Suda what you want to *build.*" />
+        <p class="mt-8 max-w-[40ch] text-[1.1rem] text-sand/75" data-inview>A villa, a café, a surf retreat or a family home: start with a short message. Suda replies personally.</p>
+        <div class="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap lg:flex-col xl:flex-row" data-inview style="--d:120ms">
+          <a href={wa} class="btn btn-wa" data-magnetic><Icon name="whatsapp" /> WhatsApp Suda</a>
+          <a href={`tel:${SITE.phone}`} class="btn btn-outline text-sand"><Icon name="phone" size={18} /> {SITE.phoneDisplay}</a>
+        </div>
+      </div>
+      <div class="min-w-0 rounded-[1.5rem] bg-card p-5 text-ink sm:p-6 md:p-10 lg:col-span-7" data-inview style="--d:150ms">
+        <EnquiryForm id="home" />
+      </div>
+    </div>
+  </section>
+</BaseLayout>

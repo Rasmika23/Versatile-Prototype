@@ -1,0 +1,129 @@
+---
+/** About (spec section 5). Job: establish the founder's credibility and rank for his name. Indexable, with Person structured data. */
+import BaseLayout from '../layouts/BaseLayout.astro';
+import SplitText from '../components/SplitText.astro';
+import Scene from '../components/Scene.astro';
+import Icon from '../components/Icon.astro';
+import SouthCoastMap from '../components/SouthCoastMap.astro';
+import { SITE, CREDENTIALS, PRACTICE_AREAS, QUALIFICATIONS, LANGUAGES, waLink } from '../data/prototype';
+
+const wa = waLink(undefined, undefined, 'Hi Suda, I read your profile on Versatile.lk and would like to talk.');
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'Person',
+  name: 'Suda', // PENDING: full professional name as the client wants it to rank
+  jobTitle: 'Attorney-at-Law, Notary Public, Registered Company Secretary',
+  worksFor: { '@type': 'LegalService', name: 'Versatile', url: 'https://versatile.lk' },
+  workLocation: SITE.offices.map((o) => ({ '@type': 'Place', name: `${o.name}, Sri Lanka` })),
+  knowsLanguage: LANGUAGES,
+  telephone: SITE.phone,
+};
+const approach = [
+  ['Begin with the end in mind', 'We start from the venture you want to run, then work back to the land, the structure and the permits it needs.'],
+  ['Say no early', 'If a plot or a plan is wrong for you, you hear it at feasibility, not after the deposit.'],
+  ['Plain English', 'Every document comes with a summary of what it means for you and what could go wrong.'],
+  ['One point of contact', 'One WhatsApp thread, one accountable adviser, from first message to opening day.'],
+];
+---
+<BaseLayout
+  title="Suda: Attorney-at-Law, Notary Public & Company Secretary"
+  description="Suda is an Attorney-at-Law, Notary Public and Registered Company Secretary with more than twelve years at the Bar, advising land and investment clients from offices in Matara and Dikwella."
+  headerTone="dark"
+  jsonLd={jsonLd}
+  waHref={wa}
+>
+  <!-- Hero -->
+  <section class="panel mt-[var(--frame)] bg-jungle pb-16 pt-[calc(var(--header-h)+4rem)] text-sand md:pb-24 md:pt-[calc(var(--header-h)+6rem)]">
+    <div aria-hidden="true" class="pointer-events-none absolute inset-x-0 bottom-[-0.1em] overflow-hidden">
+      <p class="t-ghost text-sand/[0.05]" data-parallax-x="-0.7">Suda</p>
+    </div>
+    <div class="container-x relative grid items-end gap-12 lg:grid-cols-12">
+      <div class="lg:col-span-7">
+        <p class="eyebrow text-sand/60" data-inview><span class="rule mr-3 text-clay"></span>About the founder</p>
+        <SplitText as="h1" class="t-xl mt-6" text={'Suda,\n*Attorney-at-Law*'} />
+        <p class="mt-8 max-w-[48ch] text-[1.15rem] text-sand/80 md:text-[1.25rem]" data-inview style="--d:250ms">
+          A lawyer who builds. For more than twelve years Suda has practised at the Bar in the South, and he has taken his own ventures from bare land to opening day. That is the experience his clients rely on.
+        </p>
+        <ul class="mt-8 flex flex-wrap gap-2" data-inview style="--d:350ms">
+          {CREDENTIALS.map((c) => <li class="rounded-full border border-sand/25 px-4 py-2 text-sm">{c}</li>)}
+        </ul>
+        <div class="mt-9 flex flex-col gap-3 sm:flex-row sm:flex-wrap" data-inview style="--d:450ms">
+          <a href={wa} class="btn btn-wa"><Icon name="whatsapp" /> WhatsApp Suda</a>
+          <a href={`tel:${SITE.phone}`} class="btn btn-outline text-sand"><Icon name="phone" size={18} /> {SITE.phoneDisplay}</a>
+        </div>
+      </div>
+      <!-- phones/tablets: portrait capped so it doesn't fill several screens -->
+      <figure class="mx-auto w-full max-w-[26rem] lg:col-span-5 lg:max-w-none" data-clip>
+        <div class="overflow-hidden rounded-[1.5rem]">
+          <Scene visual={{ scene: 'portrait', tone: 'day', alt: 'Portrait placeholder for Suda, to be replaced with a real photograph' }} ratio="4:5" seed="suda" />
+        </div>
+        <figcaption class="mt-3 text-sm text-sand/50">Portrait to come: real photographs only at launch.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <!-- Practice areas -->
+  <section class="container-x py-24 md:py-32" aria-labelledby="practice-title">
+    <div class="grid gap-8 md:grid-cols-12 md:items-end">
+      <div class="md:col-span-7">
+        <p class="eyebrow text-clay" data-inview><span class="rule mr-3"></span>Practice areas</p>
+        <SplitText as="h2" id="practice-title" class="t-lg mt-5 max-w-[16ch]" text="Everything a venture in the South *needs.*" />
+      </div>
+    </div>
+    <div class="mt-14 grid gap-px overflow-hidden rounded-[1.25rem] bg-mist sm:grid-cols-2 lg:grid-cols-3">
+      {PRACTICE_AREAS.map((a, i) => (
+        <div class="group min-w-0 bg-card p-6 sm:p-7 md:p-9" data-inview style={`--d:${(i % 3) * 90}ms`}>
+          <p class="font-sans text-xs font-semibold tracking-[0.2em] text-clay">0{i + 1}</p>
+          <h3 class="break-safe mt-5 text-[clamp(1.75rem,1.55rem+0.8vw,2rem)] leading-tight">{a.title}</h3>
+          <p class="mt-3 text-ink-soft">{a.body}</p>
+        </div>
+      ))}
+    </div>
+  </section>
+
+  <!-- Qualifications / languages / approach -->
+  <section class="panel bg-sand py-20 md:py-28" aria-labelledby="quals-title">
+    <div class="container-x grid gap-14 lg:grid-cols-12">
+      <div class="lg:col-span-5">
+        <p class="eyebrow text-clay" data-inview><span class="rule mr-3"></span>Qualifications & registrations</p>
+        <h2 id="quals-title" class="sr-only">Qualifications, registrations and languages</h2>
+        <ul class="mt-8 divide-y divide-ink/10 border-y border-ink/10">
+          {QUALIFICATIONS.map((q, i) => <li class="flex items-center gap-4 py-5 font-display text-[clamp(1.4rem,1.25rem+0.6vw,1.6rem)] leading-tight" data-inview style={`--d:${i * 70}ms;--y:1rem`}><Icon name="check" size={20} class="shrink-0 text-clay" /><span class="min-w-0">{q}</span></li>)}
+        </ul>
+        <p class="eyebrow mt-12 text-clay" data-inview><span class="rule mr-3"></span>Languages</p>
+        <p class="mt-5 font-display text-[clamp(1.6rem,1.3rem+1.2vw,2rem)]" data-inview>{LANGUAGES.join(' · ')}</p>
+        <p class="mt-6 text-sm text-ink-soft">PENDING: confirm the full list against the current profile page.</p>
+      </div>
+      <div class="lg:col-span-6 lg:col-start-7">
+        <p class="eyebrow text-clay" data-inview><span class="rule mr-3"></span>Working approach</p>
+        <div class="mt-8 grid gap-5">
+          {approach.map(([t, d], i) => (
+            <div class="rounded-[1.25rem] bg-card p-6 md:p-7" data-inview data-spring="lift" style={`--d:${i * 80}ms`}>
+              <h3 class="text-[clamp(1.6rem,1.4rem+0.8vw,1.9rem)]">{t}</h3>
+              <p class="mt-2 text-ink-soft">{d}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Offices -->
+  <section class="container-x py-24 md:py-32" aria-labelledby="offices-title">
+    <p class="eyebrow text-clay" data-inview><span class="rule mr-3"></span>Offices</p>
+    <SplitText as="h2" id="offices-title" class="t-lg mt-5" text="Matara & Dikwella" />
+    <div class="mt-12 grid gap-8 lg:grid-cols-12">
+      <div class="lg:col-span-7" data-inview><SouthCoastMap offices caption="Both offices sit on the A2 coast road. Visits by appointment." /></div>
+      <div class="grid gap-5 lg:col-span-5">
+        {SITE.offices.map((o, i) => (
+          <div class="rounded-[1.25rem] border border-mist p-5 sm:p-6" data-inview style={`--d:${i * 100}ms`}>
+            <h3 class="text-[2rem]">{o.name}</h3>
+            <p class="mt-2 text-ink-soft">{o.address.join(', ')}</p>
+            <p class="mt-1 text-sm text-ink-soft">{o.hours}</p>
+            <a href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(o.mapsQuery)}`} target="_blank" rel="noopener" class="tap mt-2 inline-flex items-center gap-2 font-semibold text-jungle underline underline-offset-4">Get directions <Icon name="arrow-up-right" size={16} /></a>
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+</BaseLayout>

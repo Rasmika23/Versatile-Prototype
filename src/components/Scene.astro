@@ -1,0 +1,33 @@
+---
+/**
+ * Placeholder "photograph": a bespoke SVG scene with fixed aspect ratio (zero layout shift).
+ * Replace with <Image> from the Sanity pipeline (AVIF/WebP, responsive sizes) in production.
+ */
+import { renderScene, RATIOS, type Ratio } from '../lib/scenes';
+import type { Visual } from '../data/prototype';
+
+interface Props {
+  visual: Visual;
+  ratio?: Ratio;
+  seed?: string;
+  class?: string;
+  /** Decorative scenes are hidden from screen readers. */
+  decorative?: boolean;
+  [key: `data-${string}`]: string | undefined;
+}
+const { visual, ratio = '3:2', seed = visual.alt, class: cls, decorative = false, ...rest } = Astro.props;
+const [W, H] = RATIOS[ratio];
+const markup = renderScene(visual.scene, visual.tone, W, H, seed);
+---
+<svg
+  viewBox={`0 0 ${W} ${H}`}
+  width={W}
+  height={H}
+  preserveAspectRatio="xMidYMid slice"
+  class:list={['block h-auto w-full', cls]}
+  role={decorative ? undefined : 'img'}
+  aria-label={decorative ? undefined : visual.alt}
+  aria-hidden={decorative ? 'true' : undefined}
+  {...rest}
+  set:html={markup}
+/>

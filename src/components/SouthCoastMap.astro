@@ -1,0 +1,60 @@
+---
+/**
+ * Stylised map of the south coast (Weligama → Tangalle) with approximate pins.
+ * PROTOTYPE stand-in for Leaflet + OpenStreetMap tiles, which in production load only
+ * after the visitor clicks (spec sections 8 and 12), and show approximate pins unless
+ * the client approves exact positions.
+ */
+import { AREAS, areaOf, plotUrl, type Plot } from '../data/prototype';
+interface Props { plots?: Plot[]; highlight?: string; offices?: boolean; class?: string; caption?: string; radius?: boolean }
+const { plots = [], highlight, offices = false, class: cls, caption, radius = false } = Astro.props;
+const W = 1000, H = 560;
+const pos = (p: Plot) => {
+  const a = areaOf(p);
+  return [((a.mapCentre.x + (p.pin?.dx ?? 0)) / 100) * W, ((a.mapCentre.y + (p.pin?.dy ?? 0)) / 100) * H] as const;
+};
+const coast = `M0 ${H * 0.62} C${W * 0.12} ${H * 0.6} ${W * 0.18} ${H * 0.7} ${W * 0.26} ${H * 0.66} S${W * 0.42} ${H * 0.7} ${W * 0.5} ${H * 0.68} S${W * 0.56} ${H * 0.76} ${W * 0.62} ${H * 0.72} S${W * 0.78} ${H * 0.6} ${W * 0.88} ${H * 0.58} S${W} ${H * 0.54} ${W} ${H * 0.54}`;
+const OFFICES = [{ name: 'Matara office', x: 0.36, y: 0.6 }, { name: 'Dikwella office', x: 0.5, y: 0.56 }];
+---
+<figure class:list={['relative overflow-hidden rounded-[1.25rem] bg-[#E9E6D8] ring-1 ring-mist', cls]}>
+  <svg viewBox={`0 0 ${W} ${H}`} class="block h-auto w-full" role="img" aria-label={caption ?? 'Approximate locations along the south coast of Sri Lanka'}>
+    <defs>
+      <pattern id="mapgrid" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" fill="none" stroke="#1F2421" stroke-opacity=".05" /></pattern>
+      <linearGradient id="mapsea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#A7C3C0" /><stop offset="1" stop-color="#7FA5A3" /></linearGradient>
+    </defs>
+    <rect width={W} height={H} fill="#ECE8DA" />
+    <rect width={W} height={H} fill="url(#mapgrid)" />
+    <path d={`M${W * 0.05} ${H * 0.2} C${W * 0.2} ${H * 0.1} ${W * 0.3} ${H * 0.35} ${W * 0.45} ${H * 0.25} S${W * 0.7} ${H * 0.1} ${W * 0.95} ${H * 0.22}`} fill="none" stroke="#C9CFB8" stroke-width="60" stroke-linecap="round" opacity=".55" />
+    <path d={`${coast} L${W} ${H} L0 ${H}Z`} fill="url(#mapsea)" />
+    <path d={coast} fill="none" stroke="#F8F3E9" stroke-width="4" />
+    <path d={`M0 ${H * 0.55} C${W * 0.2} ${H * 0.53} ${W * 0.4} ${H * 0.6} ${W * 0.55} ${H * 0.56} S${W * 0.85} ${H * 0.5} ${W} ${H * 0.47}`} fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".9" />
+    <text x={W * 0.03} y={H * 0.52} font-size="15" fill="#5A625D" font-family="Plus Jakarta Sans, sans-serif">A2 coast road</text>
+    <text x={W * 0.7} y={H * 0.9} font-size="22" fill="#F8F3E9" font-style="italic" font-family="Cormorant Garamond, serif">Indian Ocean</text>
+    {AREAS.map((a) => (
+      <text x={(a.mapCentre.x / 100) * W} y={(a.mapCentre.y / 100) * H + 44} text-anchor="middle" font-size="16" font-weight="600" fill="#1F2421" font-family="Plus Jakarta Sans, sans-serif" letter-spacing="2">{a.name.toUpperCase()}</text>
+    ))}
+    {offices && OFFICES.map((o) => (
+      <g>
+        <rect x={o.x * W - 7} y={o.y * H - 7} width="14" height="14" fill="#1F2421" transform={`rotate(45 ${o.x * W} ${o.y * H})`} />
+        <text x={o.x * W} y={o.y * H - 16} text-anchor="middle" font-size="14" fill="#1F2421" font-family="Plus Jakarta Sans, sans-serif">{o.name}</text>
+      </g>
+    ))}
+    {plots.map((p) => {
+      const [x, y] = pos(p);
+      const on = highlight === p.ref;
+      return (
+        <a href={plotUrl(p)} data-pin={p.ref} data-plot={p.ref} data-area={p.area} data-uses={p.suitableFor.join(' ')} data-tenure={p.tenure} data-extent={p.extentPerches} data-price={p.priceDisplay === 'show' ? p.priceLkr ?? 0 : 0} data-status={p.status} data-listed={p.listedDate} class:list={['map-pin', p.status === 'sold' && !highlight && 'is-filtered']}>
+          <title>{p.ref} · {p.title}</title>
+          {radius && <circle cx={x} cy={y} r="70" fill="#234A3A" fill-opacity=".12" stroke="#234A3A" stroke-dasharray="6 6" />}
+          <circle cx={x} cy={y} r={on ? 16 : 11} fill={p.status === 'available' ? '#234A3A' : p.status === 'under-offer' ? '#B8623A' : '#1F2421'} stroke="#fff" stroke-width="4" />
+          {!radius && <text x={x} y={y - 22} text-anchor="middle" font-size="13" font-weight="600" fill="#1F2421" font-family="Plus Jakarta Sans, sans-serif">{p.ref}</text>}
+        </a>
+      );
+    })}
+  </svg>
+  {caption && <figcaption class="border-t border-mist bg-card/80 px-5 py-3 text-sm text-ink-soft">{caption}</figcaption>}
+</figure>
+<style>
+  .map-pin circle { transition: r .3s var(--ease-out); }
+  .map-pin:hover circle:last-of-type, .map-pin:focus circle:last-of-type { r: 16; }
+</style>

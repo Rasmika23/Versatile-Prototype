@@ -1,0 +1,34 @@
+---
+/** Privacy notice (spec sections 5 and 12). DRAFT in plain language; the client approves the final wording. */
+import BaseLayout from '../layouts/BaseLayout.astro';
+import PageHero from '../components/PageHero.astro';
+import { SITE } from '../data/prototype';
+
+const sections = [
+  { h: 'What we collect', p: ['When you send the enquiry form we collect your name, your phone or WhatsApp number, your email address if you choose to give it, what you are looking to do, and your message. On a plot page we also record the plot reference. Nothing else is stored.'] },
+  { h: 'Why we collect it', p: ['Only to reply to your enquiry and to follow up on it. We do not sell your details or use them for marketing lists.'] },
+  { h: 'How long we keep it', p: ['Enquiries are kept for 24 months and then deleted automatically. (PENDING: the client confirms this period.)'] },
+  { h: 'Who can see it', p: ['Suda and the Versatile team. Your enquiry is delivered by email and backed up in a private database run on Cloudflare. Our technical partner, InnoLabs, can access these systems only to keep them running.'] },
+  { h: 'Cookies and analytics', p: ['We use cookieless analytics that count visits without identifying you, so there is no cookie banner. Maps and videos load only when you click them, so no third party receives your data when a page loads.'] },
+  { h: 'Your rights', p: [`You can ask to see, correct or delete your details at any time. Email ${SITE.email} or message us on WhatsApp. If you are in the EU or UK, you also have rights under the GDPR, and you can complain to your local data protection authority.`] },
+];
+---
+<BaseLayout title="Privacy notice" description="What the Versatile enquiry form collects, why, how long it is kept and how to ask for it to be deleted." headerTone="light">
+  <PageHero eyebrow="Privacy" title="Your details, *kept simple.*" intro="This draft is reviewed by the client against Sri Lanka's Personal Data Protection Act and the GDPR before launch." ghost="Privacy" />
+  <section class="container-x grid gap-12 py-20 md:grid-cols-12">
+    <nav class="md:col-span-4" aria-label="On this page">
+      <ol class="space-y-2 md:sticky md:top-32">
+        {sections.map((s, i) => <li><a href={`#p-${i}`} class="tap inline-flex items-center gap-3 text-ink-soft hover:text-ink"><span class="text-xs text-clay">0{i + 1}</span>{s.h}</a></li>)}
+      </ol>
+    </nav>
+    <div class="md:col-span-8">
+      {sections.map((s, i) => (
+        <section id={`p-${i}`} class="scroll-mt-28 border-t border-mist py-10" data-inview>
+          <h2 class="text-[2.2rem]">{s.h}</h2>
+          {s.p.map((t) => <p class="mt-4 max-w-[62ch] text-[1.08rem] text-ink-soft">{t}</p>)}
+        </section>
+      ))}
+      <p class="border-t border-mist pt-6 text-sm text-ink-soft">Last updated: draft, November 2026.</p>
+    </div>
+  </section>
+</BaseLayout>

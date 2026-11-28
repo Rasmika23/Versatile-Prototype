@@ -1,0 +1,207 @@
+@import "tailwindcss";
+@import "lenis/dist/lenis.css";
+
+/* ─────────────────────────────────────────────────────────────
+   Design tokens (spec section 7, extended for the prototype)
+   ───────────────────────────────────────────────────────────── */
+:root {
+  --bg-frame: #ffffff;      /* outer page frame */
+  --sand: #f8f3e9;          /* primary editorial surface */
+  --ink: #1f2421;           /* headings + body */
+  --jungle: #234a3a;        /* primary buttons, dark bands; white on it passes AA */
+  --jungle-deep: #1a382c;   /* deeper shade for hover / layered dark surfaces */
+  --clay: #b8623a;          /* accent: badges, rules, large display only */
+  --mist: #e7e1d3;          /* borders, dividers */
+  --surface-card: #ffffff;  /* elevated cards, modals */
+  --ink-soft: #5a625d;      /* secondary copy */
+  --ghost: #e2dacb;         /* oversized muted display words */
+  --whatsapp: #25d366;      /* WhatsApp CTA only */
+
+  /* Swap these for self-hosted variable WOFF2 families in production. */
+  --ff-display: "Cormorant Garamond", "Iowan Old Style", Georgia, serif;
+  --ff-sans: "Plus Jakarta Sans", "Segoe UI", system-ui, sans-serif;
+
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+
+  --frame: 0.5rem;          /* white frame gap around panels */
+  --radius-panel: 1.25rem;
+  --gutter: 1rem;           /* side padding: 16px phones → 24px ≥640 → 40px ≥1024 */
+  --container: 82rem;       /* 1312px: long lines never stretch on 1920px+ monitors */
+  --header-h: 4.5rem;
+}
+@media (min-width: 640px)  { :root { --gutter: 1.5rem; } }
+@media (min-width: 768px)  { :root { --frame: 0.75rem; --radius-panel: 2rem; --header-h: 5.5rem; } }
+@media (min-width: 1024px) { :root { --gutter: 2.5rem; } }
+
+@theme inline {
+  --color-frame: var(--bg-frame);
+  --color-sand: var(--sand);
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-jungle: var(--jungle);
+  --color-jungle-deep: var(--jungle-deep);
+  --color-clay: var(--clay);
+  --color-mist: var(--mist);
+  --color-card: var(--surface-card);
+  --color-ghost: var(--ghost);
+  --color-whatsapp: var(--whatsapp);
+  --font-display: var(--ff-display);
+  --font-sans: var(--ff-sans);
+  --ease-out-expo: var(--ease-out);
+}
+
+/* ─────────────────────────────────────────────────────────────
+   Base. The root stays at the browser default (16px, or whatever the visitor set), so
+   Tailwind spacing is predictable at every width and 200% text zoom works (WCAG 1.4.4).
+   Only large display type is fluid, through clamp() in the .t-* classes below.
+   ───────────────────────────────────────────────────────────── */
+@layer base {
+  html { font-size: 100%; background: var(--bg-frame); color: var(--ink); -webkit-text-size-adjust: 100%; }
+  body {
+    background: var(--bg-frame);
+    font-family: var(--ff-sans);
+    font-size: 1.0625rem;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  /* clip, not hidden: hidden would create a scroll container and break position: sticky */
+  main { overflow-x: clip; }
+  @media (min-width: 1024px) { body { font-size: 1.125rem; } }
+  h1, h2, h3, h4, .font-display {
+    font-family: var(--ff-display);
+    font-weight: 500;
+    line-height: 1;
+    letter-spacing: -0.015em;
+  }
+  ::selection { background: var(--jungle); color: #fff; }
+  :focus-visible { outline: 2px solid var(--clay); outline-offset: 3px; border-radius: 4px; }
+  a, button, summary, select, label { -webkit-tap-highlight-color: transparent; }
+  img, svg { display: block; max-width: 100%; }
+}
+
+
+/* Component classes live in a layer so Tailwind utilities can override them (e.g. w-*, px-*, leading-*). */
+@layer components {
+  .container-x { width: min(100% - 2 * var(--gutter), var(--container)); margin-inline: auto; }
+  .panel { margin-inline: var(--frame); border-radius: var(--radius-panel); position: relative; overflow: clip; }
+  .tap { min-height: 44px; min-width: 44px; }
+  .eyebrow {
+    font-family: var(--ff-sans);
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+  }
+  .rule { display: inline-block; width: 2.5rem; height: 1px; background: currentColor; vertical-align: middle; }
+
+  /* Display scale */
+  .t-mega { font-size: clamp(3.4rem, 13vw, 11.5rem); line-height: 0.86; letter-spacing: -0.03em; }
+  .t-xl   { font-size: clamp(2.6rem, 7vw, 6.25rem); line-height: 0.95; letter-spacing: -0.02em; }
+  .t-lg   { font-size: clamp(2.1rem, 4.6vw, 4.25rem); line-height: 1; }
+  .t-md   { font-size: clamp(1.6rem, 2.6vw, 2.5rem); line-height: 1.08; }
+  /* stat numerals: 3.25rem on a 360px phone → 6rem from ~1440px */
+  .t-stat { font-size: clamp(3.25rem, 2.5rem + 2.6vw, 6rem); line-height: 1; font-variant-numeric: lining-nums; }
+  /* long words (emails, "Conservation") break instead of pushing the layout sideways */
+  .break-safe { overflow-wrap: anywhere; }
+  .t-ghost {
+    font-family: var(--ff-display);
+    font-size: clamp(5rem, 22vw, 22rem);
+    line-height: 0.8;
+    letter-spacing: -0.04em;
+    white-space: nowrap;
+    pointer-events: none;
+    user-select: none;
+  }
+
+  /* Buttons */
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 0.6rem;
+    min-height: 44px; padding: 0.85rem 1.5rem; border-radius: 999px;
+    font-weight: 600; font-size: 0.95rem; line-height: 1;
+    transition: background-color .2s, color .2s, border-color .2s, transform .2s var(--ease-out);
+    white-space: nowrap;
+  }
+  .btn-primary { background: var(--jungle); color: #fff; }
+  .btn-primary:hover { background: var(--jungle-deep); }
+  .btn-light { background: var(--sand); color: var(--jungle); }
+  .btn-light:hover { background: #fff; }
+  .btn-outline { border: 1px solid currentColor; }
+  .btn-outline:hover { background: color-mix(in srgb, currentColor 8%, transparent); }
+  .btn-wa { background: var(--whatsapp); color: #0f2a1a; }
+  .btn-wa:hover { background: #1fbd59; }
+  .btn-arrow { display: inline-block; transition: transform .25s var(--ease-out); }
+  .btn:hover .btn-arrow { transform: translateX(4px); }
+
+  /* Form fields */
+  .field-label { display: block; font-size: 0.875rem; font-weight: 600; margin-bottom: 0.4rem; }
+  .field {
+    width: 100%; min-height: 48px; padding: 0.7rem 0.95rem;
+    background: #fff; color: var(--ink);
+    border: 1px solid var(--mist); border-radius: 0.75rem;
+    font: inherit; font-size: 1rem;
+    transition: border-color .2s, box-shadow .2s;
+  }
+  .field:focus { outline: none; border-color: var(--jungle); box-shadow: 0 0 0 3px color-mix(in srgb, var(--jungle) 18%, transparent); }
+  .field[aria-invalid="true"] { border-color: #b3261e; }
+  .field-error { color: #b3261e; font-size: 0.85rem; margin-top: 0.35rem; }
+  select.field {
+    appearance: none; padding-right: 2.5rem; cursor: pointer;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5 6 6.5l5-5' fill='none' stroke='%231F2421' stroke-width='1.5'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: right 1rem center;
+  }
+
+  /* Status badges */
+  .badge { display: inline-flex; align-items: center; gap: .4rem; padding: .35rem .75rem; border-radius: 999px; font-size: .72rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
+  .badge::before { content: ""; width: .4rem; height: .4rem; border-radius: 50%; background: currentColor; }
+  .badge-available { background: var(--jungle); color: #fff; }
+  .badge-under-offer { background: var(--clay); color: #fff; }
+  .badge-sold { background: var(--ink); color: #fff; }
+}
+
+/* ─────────────────────────────────────────────────────────────
+   Motion primitives. src/scripts/motion.ts drives every frame with springs; CSS only holds
+   the resting states. Hidden states apply only when JS is running (html.js), so pages
+   without JS still show everything. No CSS transitions here: springs write inline styles,
+   then hand back to .is-in once settled.
+   ───────────────────────────────────────────────────────────── */
+.mask { display: inline-block; overflow: hidden; vertical-align: top; padding-bottom: 0.14em; margin-bottom: -0.14em; }
+.mask > span { display: inline-block; will-change: transform; }
+html.js [data-reveal] .mask > span { transform: translate3d(0, 115%, 0); }
+html.js [data-reveal].is-in .mask > span { transform: none; }
+
+html.js [data-inview] { opacity: 0; transform: translate3d(0, var(--y, 2.5rem), 0) scale(var(--s, 1)); }
+html.js [data-inview].is-in { opacity: 1; transform: none; }
+
+html.js [data-clip] { clip-path: inset(12% 6% 12% 6% round 1.25rem); }
+html.js [data-clip] > :first-child { transform: scale(1.15); }
+html.js [data-clip].is-in { clip-path: none; }
+html.js [data-clip].is-in > :first-child { transform: none; }
+
+[data-parallax-y], [data-parallax-x], [data-parallax-scale] { will-change: transform; }
+html.js [data-hero-zoom] { transform: scale(1.25); will-change: transform; }
+
+/* Carousels */
+[data-carousel-track] { position: relative; display: flex; will-change: transform; }
+[data-carousel-viewport] { cursor: grab; user-select: none; -webkit-user-select: none; }
+[data-carousel].is-dragging [data-carousel-viewport] { cursor: grabbing; }
+[data-carousel-progress] { transform-origin: left; transform: scaleX(0); }
+
+/* Reduced motion: html.reduced-motion is set by the policy in BaseLayout's head script. */
+html.reduced-motion [data-reveal] .mask > span,
+html.reduced-motion [data-inview],
+html.reduced-motion [data-clip],
+html.reduced-motion [data-clip] > :first-child,
+html.reduced-motion [data-hero-zoom] { transform: none !important; opacity: 1 !important; clip-path: none !important; }
+html.reduced-motion *, html.reduced-motion *::before, html.reduced-motion *::after { animation-duration: 1ms !important; transition-duration: 1ms !important; scroll-behavior: auto !important; }
+
+/* Scroll lock: intro loader, menu overlay, enquiry modal, lightbox (Lenis is stopped too) */
+html.scroll-locked { position: relative; overflow: hidden; height: 100%; }
+
+/* Hide scrollbars in horizontal strips */
+.no-scrollbar { scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
+
+/* Filtering (land index) */
+[data-plot].is-filtered { display: none !important; }

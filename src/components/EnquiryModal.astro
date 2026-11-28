@@ -1,0 +1,114 @@
+---
+/**
+ * Quick enquiry modal. Any element with [data-open-enquiry] opens it; add
+ * data-plot-ref="VL-001" to attach a plot reference. Lenis is stopped while it is open.
+ */
+import EnquiryForm from './EnquiryForm.astro';
+import Icon from './Icon.astro';
+import { SITE, waLink } from '../data/prototype';
+interface Props { waHref?: string }
+const { waHref = waLink() } = Astro.props;
+---
+<div id="enquiry-modal" class="modal fixed inset-0 z-[70]" role="dialog" aria-modal="true" aria-labelledby="enquiry-modal-title" aria-hidden="true" inert>
+  <div class="modal-scrim absolute inset-0 bg-ink/55 backdrop-blur-[2px]" data-modal-close></div>
+  <!-- Scrolls inside itself on short screens; the header with the close button is sticky, so it is always reachable. -->
+  <div class="modal-sheet absolute inset-x-0 bottom-0 max-h-[90dvh] overflow-y-auto overscroll-contain rounded-t-[1.75rem] bg-card md:inset-auto md:left-1/2 md:top-1/2 md:w-[min(52rem,calc(100vw-3rem))] md:rounded-[1.75rem]" data-lenis-prevent>
+    <div class="sticky top-0 z-10 flex items-start justify-between gap-4 border-b border-mist bg-card/95 px-5 pb-4 pt-5 backdrop-blur sm:px-6 sm:pb-5 sm:pt-6 md:px-10 md:pt-8">
+      <div class="min-w-0">
+        <p class="eyebrow text-clay" data-modal-eyebrow>Quick enquiry</p>
+        <h2 id="enquiry-modal-title" class="mt-2 text-[clamp(1.9rem,1.5rem+1.6vw,2.75rem)]">Start a conversation</h2>
+      </div>
+      <button type="button" class="tap grid shrink-0 place-items-center rounded-full border border-mist" data-modal-close aria-label="Close"><Icon name="close" /></button>
+    </div>
+    <div class="px-5 pt-5 pb-[calc(1.5rem+env(safe-area-inset-bottom))] sm:px-6 sm:pt-6 md:px-10 md:py-8">
+      <div class="mb-6 grid grid-cols-2 gap-3">
+        <a href={waHref} class="btn btn-wa" data-modal-wa><Icon name="whatsapp" /> WhatsApp</a>
+        <a href={`tel:${SITE.phone}`} class="btn btn-outline text-jungle"><Icon name="phone" size={18} /> Call</a>
+      </div>
+      <EnquiryForm id="modal" />
+    </div>
+  </div>
+</div>
+
+<style>
+  /* Resting (closed) states only; the spring in the script below drives every frame. */
+  .modal { visibility: hidden; }
+  .modal.is-open, .modal.is-closing { visibility: visible; }
+  .modal-scrim { opacity: 0; }
+  /* the card-coloured shadow is a "skirt" under the sheet, so the spring's overshoot never shows a gap */
+  .modal-sheet { transform: translate3d(0, 100%, 0); will-change: transform; box-shadow: 0 12rem 0 0 var(--surface-card); }
+  @media (min-width: 768px) {
+    .modal-sheet { transform: translate(-50%, -50%) translate3d(0, 4rem, 0) scale(.94); opacity: 0; max-height: 88dvh; box-shadow: 0 40px 80px -30px rgba(0,0,0,.45); }
+  }
+</style>
+
+<script>
+  import { createSpring, lockScroll, unlockScroll, SPRING } from '../scripts/motion';
+
+  const modal = document.getElementById('enquiry-modal')!;
+  const eyebrow = modal.querySelector<HTMLElement>('[data-modal-eyebrow]')!;
+  const refInput = modal.querySelector<HTMLInputElement>('[data-plot-ref-input]')!;
+  const submit = modal.querySelector<HTMLElement>('[data-submit-label]')!;
+  const wa = modal.querySelector<HTMLAnchorElement>('[data-modal-wa]')!;
+  const defaultWa = wa.href;
+  let returnFocus: HTMLElement | null = null;
+  const scrim = modal.querySelector<HTMLElement>('.modal-scrim')!;
+  const sheet = modal.querySelector<HTMLElement>('.modal-sheet')!;
+  const desktop = matchMedia('(min-width: 768px)');
+  let isOpen = false;
+
+  // p: 0 closed → 1 open. Phones: a bottom sheet that springs up with a slight overshoot.
+  // Desktop: the card rises 4rem and scales from 0.94 while it fades in.
+  const motion = createSpring({ p: 0 }, ({ p }) => {
+    const q = 1 - p;
+    scrim.style.opacity = Math.min(1, Math.max(0, p)).toFixed(3);
+    scrim.style.backdropFilter = `blur(${(Math.max(0, p) * 4).toFixed(2)}px)`;
+    if (desktop.matches) {
+      sheet.style.opacity = Math.min(1, Math.max(0, p * 1.6)).toFixed(3);
+      sheet.style.transform = `translate(-50%, -50%) translate3d(0, ${(q * 4).toFixed(3)}rem, 0) scale(${(0.94 + 0.06 * p).toFixed(4)})`;
+    } else {
+      sheet.style.opacity = '';
+      sheet.style.transform = `translate3d(0, ${(q * 100).toFixed(2)}%, 0)`;
+    }
+  }, { ...SPRING.overlay, precision: 0.001 });
+
+  function open(trigger: HTMLElement) {
+    const ref = trigger.dataset.plotRef ?? '';
+    refInput.value = ref;
+    eyebrow.textContent = ref ? `Enquiry · plot ${ref}` : 'Quick enquiry';
+    submit.textContent = ref ? `Send enquiry about ${ref}` : 'Send enquiry';
+    wa.href = trigger.dataset.waHref ?? defaultWa;
+    // reset a previously submitted form
+    const form = modal.querySelector<HTMLFormElement>('form')!;
+    form.hidden = false;
+    modal.querySelector<HTMLElement>('[data-enquiry-done]')!.hidden = true;
+
+    returnFocus = trigger;
+    if (isOpen) return;
+    isOpen = true;
+    modal.classList.remove('is-closing'); modal.classList.add('is-open');
+    modal.removeAttribute('inert'); modal.setAttribute('aria-hidden', 'false');
+    sheet.scrollTop = 0;
+    lockScroll();
+    motion.to({ p: 1 }, { config: { tension: 200, friction: desktop.matches ? 26 : 22, precision: 0.001 } });
+    setTimeout(() => modal.querySelector<HTMLInputElement>('input[name="name"]')?.focus({ preventScroll: true }), 120);
+  }
+  async function close() {
+    if (!isOpen) return;
+    isOpen = false;
+    modal.classList.add('is-closing'); modal.classList.remove('is-open');
+    modal.setAttribute('inert', ''); modal.setAttribute('aria-hidden', 'true');
+    unlockScroll();
+    returnFocus?.focus({ preventScroll: true });
+    await motion.to({ p: 0 }, { config: { tension: 260, friction: 32, precision: 0.001 } });
+    if (!isOpen) modal.classList.remove('is-closing');
+  }
+  document.addEventListener('click', (e) => {
+    const t = (e.target as HTMLElement).closest<HTMLElement>('[data-open-enquiry]');
+    if (t) { e.preventDefault(); open(t); }
+  });
+  modal.querySelectorAll('[data-modal-close]').forEach((b) => b.addEventListener('click', close));
+  // Rotating a tablet across 768px swaps sheet ↔ card: repaint the current spring frame in the new layout.
+  desktop.addEventListener('change', () => motion.set({ p: motion.value.p }));
+  addEventListener('keydown', (e) => { if (e.key === 'Escape' && isOpen) close(); });
+</script>

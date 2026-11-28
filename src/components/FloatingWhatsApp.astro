@@ -1,0 +1,20 @@
+---
+// Spec section 4: floating WhatsApp button, bottom right on phones.
+// Plot pages turn it off (BaseLayout floatingWa={false}): their sticky bar already has WhatsApp.
+import Icon from './Icon.astro';
+interface Props { href: string }
+const { href } = Astro.props;
+---
+<a
+  href={href}
+  aria-label="WhatsApp Suda"
+  class="fab fixed z-40 grid size-14 place-items-center rounded-full bg-whatsapp text-[#0f2a1a] shadow-[0_12px_30px_-10px_rgba(0,0,0,.45)] md:hidden"
+>
+  <Icon name="whatsapp" size={28} />
+</a>
+<style>
+  /* clear of the iPhone home indicator and rounded corners */
+  .fab { right: max(1rem, env(safe-area-inset-right)); bottom: calc(1rem + env(safe-area-inset-bottom)); }
+  .fab { animation: fab-in .6s var(--ease-out) .8s both; }
+  @keyframes fab-in { from { transform: scale(.4); opacity: 0; } }
+</style>

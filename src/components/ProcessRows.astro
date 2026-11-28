@@ -1,0 +1,30 @@
+---
+/** Five-stage process as numbered rows; each links to its stage on /how-we-work. Arrows nudge on a spring. */
+import Icon from './Icon.astro';
+import { STAGES } from '../data/prototype';
+interface Props { tone?: 'light' | 'dark' }
+const { tone = 'light' } = Astro.props;
+const dark = tone === 'dark';
+---
+<ol class:list={['border-b', dark ? 'border-sand/15' : 'border-ink/12']}>
+  {STAGES.map((s, i) => (
+    <li data-inview style={`--d:${i * 70}ms`}>
+      <!--
+        Phones: index | title | arrow on one row, the description full width beneath (from the index column),
+        so it never gets squeezed into a narrow column. md+: four columns on one line.
+      -->
+      <a href={`/how-we-work#${s.key}`} class:list={['process-row group relative grid grid-cols-[2.25rem_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-3 border-t py-6 sm:grid-cols-[3rem_minmax(0,1fr)_auto] sm:gap-x-4 md:grid-cols-[5rem_minmax(0,1fr)_minmax(0,1.1fr)_auto] md:gap-8 md:py-9 lg:grid-cols-[6rem_minmax(0,1fr)_minmax(0,1.1fr)_auto]', dark ? 'border-sand/15' : 'border-ink/12']} data-spring="nudge">
+        <span class:list={['font-sans text-sm font-semibold tracking-[0.18em]', dark ? 'text-sand/50' : 'text-clay']}>{s.n}</span>
+        <span class="break-safe font-display text-[clamp(1.75rem,1.2rem+2.4vw,3.4rem)] leading-none">{s.title}</span>
+        <span class:list={['col-span-3 col-start-1 max-w-[46ch] text-[1rem] sm:col-start-2 sm:col-span-2 md:col-span-1 md:col-start-auto md:text-[1.05rem]', dark ? 'text-sand/70' : 'text-ink-soft']}>{s.short}</span>
+        <span class:list={['row-start-1 col-start-3 grid size-11 place-items-center rounded-full border transition-colors md:col-start-auto md:row-start-auto md:size-12', dark ? 'border-sand/30 group-hover:bg-sand group-hover:text-jungle' : 'border-ink/20 group-hover:bg-jungle group-hover:text-sand']}>
+          <span data-spring-target class="inline-block"><Icon name="arrow" size={18} /></span>
+        </span>
+      </a>
+    </li>
+  ))}
+</ol>
+<style>
+  .process-row::before { content: ""; position: absolute; inset: 0 calc(var(--gutter) * -0.5); background: currentColor; opacity: 0; transform: scaleY(.6); transition: opacity .35s, transform .5s var(--ease-out); border-radius: 1rem; pointer-events: none; }
+  .process-row:hover::before { opacity: .04; transform: none; }
+</style>

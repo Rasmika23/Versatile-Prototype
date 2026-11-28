@@ -1,0 +1,18 @@
+---
+/** Hero for inner pages: sand panel, eyebrow, clip-revealed headline, oversized ghost word with horizontal parallax. */
+import SplitText from './SplitText.astro';
+interface Props { eyebrow: string; title: string; intro?: string; ghost: string; tone?: 'sand' | 'jungle' }
+const { eyebrow, title, intro, ghost, tone = 'sand' } = Astro.props;
+const dark = tone === 'jungle';
+---
+<section class:list={['panel mt-[var(--frame)] pb-14 pt-[calc(var(--header-h)+4.5rem)] md:pb-20 md:pt-[calc(var(--header-h)+7rem)]', dark ? 'bg-jungle text-sand' : 'bg-sand text-ink']}>
+  <div aria-hidden="true" class="absolute inset-x-0 bottom-[-0.12em] overflow-hidden">
+    <p class:list={['t-ghost', dark ? 'text-sand/[0.06]' : 'text-ghost']} data-parallax-x="-0.6">{ghost}</p>
+  </div>
+  <div class="container-x relative">
+    <p class:list={['eyebrow', dark ? 'text-sand/70' : 'text-clay']} data-inview style="--y:1rem"><span class="rule mr-3"></span>{eyebrow}</p>
+    <SplitText as="h1" class="t-xl mt-6 max-w-[16ch]" text={title} delay={80} />
+    {intro && <p class:list={['mt-8 max-w-[52ch] text-[1.15rem] md:text-[1.3rem]', dark ? 'text-sand/80' : 'text-ink-soft']} data-inview style="--d:250ms">{intro}</p>}
+    <slot />
+  </div>
+</section>

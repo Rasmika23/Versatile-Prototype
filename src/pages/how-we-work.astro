@@ -1,0 +1,148 @@
+---
+/** How we work (spec section 5). Job: show what the client gets at each stage and answer common objections. */
+import BaseLayout from '../layouts/BaseLayout.astro';
+import PageHero from '../components/PageHero.astro';
+import SplitText from '../components/SplitText.astro';
+import Scene from '../components/Scene.astro';
+import Icon from '../components/Icon.astro';
+import { STAGES, FAQ, VALUES } from '../data/prototype';
+
+const stageVisuals = [
+  { scene: 'paddy', tone: 'mist' },
+  { scene: 'hillside', tone: 'day' },
+  { scene: 'town', tone: 'day' },
+  { scene: 'villa', tone: 'dusk' },
+  { scene: 'chambers', tone: 'jungle' },
+] as const;
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: FAQ.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })),
+};
+---
+<BaseLayout
+  title="How we work: from feasibility to opening day"
+  description="Five stages, one accountable adviser: feasibility, acquisition, permits, development and operation, with legal review at every step."
+  headerTone="light"
+  jsonLd={jsonLd}
+>
+  <PageHero
+    eyebrow="How we work"
+    title="Five stages. *One adviser* accountable for all of them."
+    intro="What we do at each stage, what you receive, and how long it usually takes. Every stage passes through legal review before you sign anything."
+    ghost="Process"
+  >
+    <nav class="mt-10 flex flex-wrap gap-2" aria-label="Stages" data-inview style="--d:350ms">
+      {STAGES.map((s) => <a href={`#${s.key}`} class="tap inline-flex items-center gap-2 rounded-full border border-ink/15 bg-card px-4 text-sm font-medium hover:border-jungle"><span class="text-clay">{s.n}</span>{s.title}</a>)}
+    </nav>
+  </PageHero>
+
+  <!-- Stages -->
+  <section class="container-x py-20 md:py-28" aria-label="The five stages">
+    {STAGES.map((s, i) => (
+      <article id={s.key} class="grid scroll-mt-28 gap-8 border-t border-ink/12 py-12 md:grid-cols-12 md:gap-10 md:py-20 lg:gap-12">
+        <div class="min-w-0 md:col-span-5">
+          <div class="md:sticky md:top-32">
+            <p class="font-display text-[clamp(4.5rem,3rem+5vw,8rem)] leading-none text-ghost" aria-hidden="true">{s.n}</p>
+            <SplitText as="h2" class="t-lg -mt-[0.35em] break-safe" text={s.title} />
+            <p class="mt-5 max-w-[38ch] text-[1.1rem] text-ink-soft" data-inview>{s.short}</p>
+            <p class="mt-6 inline-flex items-center gap-2 rounded-full bg-sand px-4 py-2 text-sm font-semibold" data-inview>
+              <span class="size-2 rounded-full bg-clay"></span> Typical duration: {s.duration}
+            </p>
+          </div>
+        </div>
+        <div class="grid min-w-0 gap-6 md:col-span-7">
+          <div class="overflow-hidden rounded-[1.25rem]" data-clip>
+            <Scene visual={{ ...stageVisuals[i], alt: `Illustration for the ${s.title.toLowerCase()} stage` }} ratio="21:9" seed={`stage-${s.key}`} class="max-sm:aspect-[16/9]" />
+          </div>
+          <!-- two cards side by side only where the column is wide enough (phones ≥640 full width, desktop ≥1024) -->
+          <div class="grid gap-4 sm:grid-cols-2 sm:gap-6 md:grid-cols-1 lg:grid-cols-2">
+            <div class="rounded-[1.25rem] bg-sand p-6" data-inview>
+              <h3 class="eyebrow text-clay">What Versatile does</h3>
+              <ul class="mt-4 space-y-3">{s.does.map((d) => <li class="flex gap-3"><Icon name="arrow" size={18} class="mt-1 shrink-0 text-jungle" />{d}</li>)}</ul>
+            </div>
+            <div class="rounded-[1.25rem] bg-jungle p-6 text-sand" data-inview style="--d:100ms">
+              <h3 class="eyebrow text-sand/60">What you receive</h3>
+              <ul class="mt-4 space-y-3">{s.receives.map((d) => <li class="flex gap-3"><Icon name="check" size={18} class="mt-1 shrink-0 text-clay" />{d}</li>)}</ul>
+            </div>
+          </div>
+        </div>
+      </article>
+    ))}
+    <p class="border-t border-ink/12 pt-6 text-sm text-ink-soft">Durations are indicative (PENDING client confirmation) and depend on the plot, the local authority and the scope of the project.</p>
+  </section>
+
+  <!-- Legal review promise -->
+  <section class="panel bg-jungle py-20 text-sand md:py-28" aria-labelledby="promise-title">
+    <div aria-hidden="true" class="pointer-events-none absolute inset-x-0 bottom-0 overflow-hidden">
+      <p class="t-ghost text-sand/[0.05]" data-parallax-x="0.7">Promise</p>
+    </div>
+    <div class="container-x relative grid gap-12 md:grid-cols-12">
+      <div class="md:col-span-7">
+        <p class="eyebrow text-sand/60" data-inview><span class="rule mr-3 text-clay"></span>The legal review promise</p>
+        <SplitText as="h2" id="promise-title" class="t-xl mt-6" text="Nothing is signed until a *lawyer* has read it." />
+      </div>
+      <div class="md:col-span-5 md:pt-14">
+        <p class="text-[1.15rem] text-sand/80" data-inview>Every deed, lease, contract and permit application passes across an Attorney-at-Law's desk before it reaches yours, and you get a plain-English summary of what it means for you.</p>
+      </div>
+    </div>
+    <div class="container-x relative mt-12 grid gap-px overflow-hidden rounded-[1.25rem] bg-sand/15 md:mt-16 md:grid-cols-3">
+      {VALUES.map((v, i) => (
+        <div class="min-w-0 bg-jungle p-6 sm:p-7 lg:p-9" data-inview style={`--d:${i * 100}ms`}>
+          <p class="eyebrow text-clay">Value 0{i + 1}</p>
+          <h3 class="mt-4 text-[clamp(1.75rem,1.55rem+0.8vw,2rem)]">{v.title}</h3>
+          <p class="mt-3 text-sand/75">{v.body}</p>
+        </div>
+      ))}
+    </div>
+  </section>
+
+  <!-- FAQ -->
+  <section class="container-x py-24 md:py-32" aria-labelledby="faq-title">
+    <div class="grid gap-10 md:gap-12 lg:grid-cols-12">
+      <div class="lg:col-span-4">
+        <p class="eyebrow text-clay" data-inview><span class="rule mr-3"></span>Questions</p>
+        <SplitText as="h2" id="faq-title" class="t-lg mt-5" text="What investors *ask first.*" />
+        <p class="mt-6 text-sm text-ink-soft" data-inview>Draft answers for the demo. Suda writes the final answers, since they are legal in nature.</p>
+      </div>
+      <div class="min-w-0 lg:col-span-8">
+        <div class="border-b border-ink/12" data-accordion>
+          {FAQ.map((f, i) => (
+            <div class="acc-item border-t border-ink/12" data-inview style={`--d:${i * 50}ms;--y:1rem`}>
+              <h3>
+                <button type="button" class="acc-trigger tap flex w-full items-center justify-between gap-4 py-5 text-left font-display text-[clamp(1.4rem,1.2rem+0.9vw,1.9rem)] leading-tight sm:gap-6 sm:py-6" aria-expanded="false" aria-controls={`faq-${i}`} id={`faq-q-${i}`}>
+                  {f.q}
+                  <span class="acc-icon grid size-11 shrink-0 place-items-center rounded-full border border-ink/15"><Icon name="plus" size={18} /></span>
+                </button>
+              </h3>
+              <div id={`faq-${i}`} role="region" aria-labelledby={`faq-q-${i}`} class="acc-panel grid">
+                <div class="overflow-hidden"><p class="max-w-[62ch] pb-7 text-[1.05rem] text-ink-soft">{f.a}</p></div>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .acc-panel { grid-template-rows: 0fr; transition: grid-template-rows .5s var(--ease-out); }
+  .acc-item.is-open .acc-panel { grid-template-rows: 1fr; }
+  .acc-icon { transition: transform .45s var(--ease-out), background-color .3s, color .3s; }
+  .acc-item.is-open .acc-icon { transform: rotate(45deg); background: var(--jungle); color: #fff; border-color: var(--jungle); }
+  .acc-item:not(.is-open) .acc-panel > div { visibility: hidden; transition: visibility 0s .5s; }
+</style>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-accordion]').forEach((acc) => {
+    acc.querySelectorAll<HTMLButtonElement>('.acc-trigger').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const item = btn.closest<HTMLElement>('.acc-item')!;
+        const open = !item.classList.contains('is-open');
+        item.classList.toggle('is-open', open);
+        btn.setAttribute('aria-expanded', String(open));
+      });
+    });
+  });
+</script>

@@ -1,0 +1,22 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import SplitText from '../components/SplitText.astro';
+import Scene from '../components/Scene.astro';
+import Icon from '../components/Icon.astro';
+---
+<BaseLayout title="Page not found" description="This page could not be found." headerTone="dark" footerCta={false} noindex>
+  <section class="panel mt-[var(--frame)] min-h-[80svh] bg-jungle text-sand">
+    <div class="absolute inset-0 opacity-40" aria-hidden="true">
+      <Scene visual={{ scene: 'lagoon', tone: 'jungle', alt: '' }} ratio="16:9" seed="404" decorative class="h-full object-cover" />
+    </div>
+    <div class="container-x relative flex min-h-[80svh] flex-col justify-end pb-16 pt-[calc(var(--header-h)+4rem)]">
+      <p class="t-ghost text-sand/10" aria-hidden="true">404</p>
+      <SplitText as="h1" class="t-xl -mt-[0.4em] max-w-[14ch]" text="This path *washed away.*" />
+      <p class="mt-6 max-w-[44ch] text-[1.15rem] text-sand/80" data-inview>The page may have moved, or the plot may no longer be listed. Try the land catalogue, or ask Suda directly.</p>
+      <div class="mt-9 flex flex-col gap-3 sm:flex-row" data-inview style="--d:150ms">
+        <a href="/land" class="btn btn-light">Browse land <Icon name="arrow" size={16} class="btn-arrow" /></a>
+        <a href="/contact" class="btn btn-outline text-sand">Contact</a>
+      </div>
+    </div>
+  </section>
+</BaseLayout>

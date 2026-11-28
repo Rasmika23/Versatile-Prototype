@@ -1,0 +1,213 @@
+---
+/**
+ * Land index (spec section 6). Filtering runs in the browser on data-* attributes rendered at
+ * build time (production: a small JSON file built with the site). Without JavaScript the full
+ * list still renders. Filter state is mirrored to the URL so filtered views can be shared.
+ */
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import PageHero from '../../components/PageHero.astro';
+import PlotCard from '../../components/PlotCard.astro';
+import SouthCoastMap from '../../components/SouthCoastMap.astro';
+import Icon from '../../components/Icon.astro';
+import { AREAS, USE_LABEL, TENURE_LABEL, SITE, publicPlots, waLink } from '../../data/prototype';
+
+const plots = [...publicPlots()].sort((a, b) => b.listedDate.localeCompare(a.listedDate));
+const EXTENTS = [['', 'Any extent'], ['0-30', 'Under 30 perches'], ['30-60', '30–60 perches'], ['60-120', '60–120 perches'], ['120-', '120 perches +']];
+const BUDGETS = [['', 'Any budget'], ['25', 'Up to LKR 25M'], ['40', 'Up to LKR 40M'], ['60', 'Up to LKR 60M']];
+const SORTS = [['', 'Newest first'], ['price', 'Price: low to high'], ['extent', 'Extent: largest first']];
+const wa = waLink(undefined, undefined, 'Hi Suda, I am looking for land in the South. Here is what I have in mind: ');
+---
+<BaseLayout
+  title="Land for sale in the South of Sri Lanka"
+  description="Plots for sale and lease from Weligama to Tangalle, each one title-checked by an Attorney-at-Law. Filter by area, extent, budget, use and tenure."
+  headerTone="light"
+>
+  <PageHero
+    eyebrow="Land in the South"
+    title="Land, chosen and *checked* before you see it."
+    intro="Every plot below has had its title reviewed. Quote the reference code (VL-001) when you message, and Suda will send you the full file."
+    ghost="Land"
+  />
+
+  <section class="container-x pb-10 pt-10 md:pt-14" aria-labelledby="results-title">
+    <h2 id="results-title" class="sr-only">Available plots</h2>
+
+    <!--
+      Toolbar.
+       < 768px: row 1 area chips (swipe strip), row 2 "Filters" toggle with active-count badge + List/Map.
+                The toggle opens the remaining filters and Sort as a two-column panel.
+       ≥ 768px: chips and List/Map share a row; the filters sit inline beneath (3 columns, 6 from lg).
+    -->
+    <div class="sticky top-[calc(var(--frame)+0.5rem)] z-30 rounded-[1.25rem] bg-card/95 p-3 shadow-[0_18px_40px_-28px_rgba(31,36,33,.5)] ring-1 ring-mist backdrop-blur md:p-4" data-filter-bar>
+      <div class="flex flex-wrap items-center gap-2">
+        <div class="chip-strip no-scrollbar -mx-1 flex min-w-0 basis-full gap-2 overflow-x-auto px-1 md:basis-0 md:flex-1" role="group" aria-label="Area">
+          <button type="button" class="chip" data-chip="area" data-v="">All areas</button>
+          {AREAS.map((a) => <button type="button" class="chip" data-chip="area" data-v={a.slug}>{a.name}</button>)}
+        </div>
+        <div class="flex w-full items-center justify-between gap-2 md:w-auto">
+          <button type="button" class="chip md:hidden" data-filters-toggle aria-expanded="false" aria-controls="filter-panel"><Icon name="filter" size={16} /> Filters &amp; sort <span data-active-count class="grid min-w-5 place-items-center rounded-full bg-jungle px-1.5 text-[0.75rem] leading-5 text-sand empty:hidden"></span></button>
+          <div class="inline-flex rounded-full bg-sand p-1" role="group" aria-label="View">
+            <button type="button" class="view-btn" data-view="list" aria-pressed="true" aria-label="List view"><Icon name="grid" size={16} /> <span class="hidden min-[400px]:inline">List</span></button>
+            <button type="button" class="view-btn" data-view="map" aria-pressed="false" aria-label="Map view"><Icon name="map" size={16} /> <span class="hidden min-[400px]:inline">Map</span></button>
+          </div>
+        </div>
+      </div>
+
+      <div id="filter-panel" class="filter-panel mt-3 hidden gap-3 border-t border-mist pt-3 md:grid md:grid-cols-3 lg:grid-cols-[repeat(4,minmax(0,1fr))_auto_minmax(0,1fr)]" data-filter-panel>
+        <label class="sr-only" for="f-extent">Extent</label>
+        <select id="f-extent" class="field" data-f="extent">{EXTENTS.map(([v, l]) => <option value={v}>{l}</option>)}</select>
+        <label class="sr-only" for="f-budget">Budget</label>
+        <select id="f-budget" class="field" data-f="budget">{BUDGETS.map(([v, l]) => <option value={v}>{l}</option>)}</select>
+        <label class="sr-only" for="f-use">Suitable for</label>
+        <select id="f-use" class="field" data-f="use"><option value="">Any use</option>{Object.entries(USE_LABEL).map(([v, l]) => <option value={v}>{l}</option>)}</select>
+        <label class="sr-only" for="f-tenure">Tenure</label>
+        <select id="f-tenure" class="field" data-f="tenure"><option value="">Any tenure</option>{Object.entries(TENURE_LABEL).map(([v, l]) => <option value={v}>{l}</option>)}</select>
+        <label class="tap flex cursor-pointer items-center gap-2 whitespace-nowrap px-2 text-[0.95rem]"><input type="checkbox" data-f="sold" class="size-5 accent-[var(--jungle)]" /> Show sold</label>
+        <label class="sr-only" for="f-sort">Sort</label>
+        <select id="f-sort" class="field" data-f="sort">{SORTS.map(([v, l]) => <option value={v}>{l}</option>)}</select>
+      </div>
+    </div>
+
+    <div class="mt-6 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 md:mt-8">
+      <p class="text-ink-soft" aria-live="polite"><span data-count class="font-semibold text-ink">{plots.filter((p) => p.status !== 'sold').length} plots</span> · sold plots hidden by default</p>
+      <button type="button" class="tap -mx-2 px-2 text-sm font-medium underline underline-offset-4" data-reset>Clear filters</button>
+    </div>
+
+    <!-- Map view -->
+    <div data-view-panel="map" hidden class="mt-6">
+      <SouthCoastMap plots={plots} caption="Approximate locations only. Exact positions are shared on enquiry. The live site loads an interactive map when you open this view." />
+    </div>
+
+    <!-- Grid view -->
+    <div data-view-panel="list" class="mt-6">
+      <div data-sortable class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 lg:gap-7">
+        {plots.map((p, i) => <PlotCard plot={p} filterable delay={(i % 3) * 90} headingLevel="h3" />)}
+      </div>
+    </div>
+
+    <!-- Empty state -->
+    <div data-empty hidden class="mt-6 rounded-[1.5rem] bg-sand px-6 py-14 text-center md:py-20">
+      <p class="eyebrow text-clay">Nothing matches yet</p>
+      <h3 class="t-md mx-auto mt-4 max-w-[18ch]">Tell us what you are looking for.</h3>
+      <p class="mx-auto mt-4 max-w-[46ch] text-ink-soft">Not every plot is listed publicly. Share the area, size and budget you have in mind, and Suda will tell you what is coming up.</p>
+      <div class="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
+        <a href={wa} class="btn btn-wa"><Icon name="whatsapp" /> WhatsApp Suda</a>
+        <a href={`tel:${SITE.phone}`} class="btn btn-outline text-jungle"><Icon name="phone" size={18} /> Call</a>
+        <button type="button" class="btn btn-primary" data-open-enquiry>Send a brief <Icon name="arrow" size={16} class="btn-arrow" /></button>
+      </div>
+    </div>
+  </section>
+
+  <section class="container-x pb-20">
+    <div class="grid gap-6 rounded-[1.5rem] border border-mist p-6 sm:grid-cols-2 md:p-10 lg:grid-cols-3" data-inview>
+      {[
+        ['Title checked', 'Every listing has had its title chain and survey plan reviewed before it appears here.'],
+        ['Honest status', 'Plots under offer stay visible with a badge. Sold plots keep their page so shared links still work.'],
+        ['Overseas buyers', 'Suda explains which ownership route fits your nationality before you commit to anything.'],
+      ].map(([t, d]) => (
+        <div><p class="font-display text-[1.6rem]">{t}</p><p class="mt-2 text-[0.98rem] text-ink-soft">{d}</p></div>
+      ))}
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  @layer components {
+    .chip { display: inline-flex; align-items: center; gap: .45rem; min-height: 44px; padding: 0 1.1rem; border-radius: 999px; border: 1px solid var(--mist); background: #fff; white-space: nowrap; font-size: .92rem; font-weight: 500; transition: background-color .2s, color .2s, border-color .2s; }
+    .chip:hover { border-color: var(--jungle); }
+    .chip[aria-pressed="true"] { background: var(--jungle); border-color: var(--jungle); color: #fff; }
+    .view-btn { display: inline-flex; align-items: center; gap: .4rem; min-height: 44px; min-width: 44px; justify-content: center; padding: 0 .9rem; border-radius: 999px; font-size: .9rem; font-weight: 500; }
+    .view-btn[aria-pressed="true"] { background: #fff; box-shadow: 0 2px 8px -4px rgba(0,0,0,.25); }
+  }
+  /* Soft edge on the swipeable chip strip hints there is more to the right. */
+  @media (max-width: 767px) { .chip-strip { mask-image: linear-gradient(90deg, #000 calc(100% - 2rem), transparent); } }
+  /* Outside the layer so it beats the `hidden` utility when the mobile panel opens. */
+  .filter-panel.is-open { display: grid; }
+  @media (max-width: 767px) {
+    .filter-panel.is-open { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+    .filter-panel select { min-width: 0; }
+  }
+</style>
+
+<script>
+  import { track } from '../../scripts/analytics';
+
+  const KEYS = ['area', 'use', 'tenure', 'extent', 'budget', 'sort', 'sold', 'view'] as const;
+  type Key = (typeof KEYS)[number];
+  const state = {} as Record<Key, string>;
+  const params = new URL(location.href).searchParams;
+  KEYS.forEach((k) => (state[k] = params.get(k) ?? ''));
+
+  const cards = () => [...document.querySelectorAll<HTMLElement>('[data-plot]')];
+  const grid = document.querySelector<HTMLElement>('[data-sortable]')!;
+
+  function matches(d: DOMStringMap) {
+    if (d.status === 'sold' && state.sold !== '1') return false;
+    if (state.area && d.area !== state.area) return false;
+    if (state.use && !(d.uses ?? '').split(' ').includes(state.use)) return false;
+    if (state.tenure && d.tenure !== state.tenure) return false;
+    if (state.extent) {
+      const [lo, hi] = state.extent.split('-').map(Number);
+      const e = Number(d.extent);
+      if (e < lo || (hi && e > hi)) return false;
+    }
+    // "Price on request" plots stay visible under any budget: we can't rule them out.
+    if (state.budget && Number(d.price) > 0 && Number(d.price) > Number(state.budget) * 1_000_000) return false;
+    return true;
+  }
+  const sortKey = (d: DOMStringMap) =>
+    state.sort === 'price' ? Number(d.price) || Number.MAX_SAFE_INTEGER : state.sort === 'extent' ? -Number(d.extent) : -Date.parse(d.listed ?? '');
+
+  function sync() {
+    document.querySelectorAll<HTMLInputElement | HTMLSelectElement>('[data-f]').forEach((c) => {
+      const k = c.dataset.f as Key;
+      if (c instanceof HTMLInputElement && c.type === 'checkbox') c.checked = state[k] === '1';
+      else c.value = state[k];
+    });
+    document.querySelectorAll<HTMLElement>('[data-chip]').forEach((c) => c.setAttribute('aria-pressed', String(state[c.dataset.chip as Key] === (c.dataset.v ?? ''))));
+    const view = state.view === 'map' ? 'map' : 'list';
+    document.querySelectorAll<HTMLElement>('[data-view]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.view === view)));
+    document.querySelectorAll<HTMLElement>('[data-view-panel]').forEach((p) => (p.hidden = p.dataset.viewPanel !== view));
+    const active = (['use', 'tenure', 'extent', 'budget', 'sold'] as Key[]).filter((k) => state[k]).length;
+    document.querySelector('[data-active-count]')!.textContent = active ? String(active) : '';
+  }
+
+  function apply(write = true) {
+    let n = 0;
+    cards().forEach((el) => {
+      const ok = matches(el.dataset);
+      el.classList.toggle('is-filtered', !ok);
+      if (ok && !el.dataset.pin) { n++; el.classList.add('is-in'); }
+    });
+    [...grid.children].sort((a, b) => sortKey((a as HTMLElement).dataset) - sortKey((b as HTMLElement).dataset)).forEach((el) => grid.appendChild(el));
+    document.querySelector('[data-count]')!.textContent = `${n} plot${n === 1 ? '' : 's'}`;
+    document.querySelector<HTMLElement>('[data-empty]')!.hidden = n > 0;
+    sync();
+    if (write) {
+      const url = new URL(location.href);
+      KEYS.forEach((k) => (state[k] ? url.searchParams.set(k, state[k]) : url.searchParams.delete(k)));
+      history.replaceState(null, '', url);
+    }
+  }
+
+  const set = (k: Key, v: string) => { state[k] = v; apply(); if (k !== 'view' && k !== 'sort') track('filter_used', { [k]: v || 'any' }); };
+  document.addEventListener('change', (e) => {
+    const c = (e.target as HTMLElement).closest<HTMLInputElement | HTMLSelectElement>('[data-f]');
+    if (c) set(c.dataset.f as Key, c instanceof HTMLInputElement && c.type === 'checkbox' ? (c.checked ? '1' : '') : c.value);
+  });
+  document.addEventListener('click', (e) => {
+    const t = e.target as HTMLElement;
+    const chip = t.closest<HTMLElement>('[data-chip]');
+    if (chip) set(chip.dataset.chip as Key, chip.dataset.v ?? '');
+    const view = t.closest<HTMLElement>('[data-view]');
+    if (view) set('view', view.dataset.view === 'map' ? 'map' : '');
+    if (t.closest('[data-reset]')) { (['area', 'use', 'tenure', 'extent', 'budget', 'sold'] as Key[]).forEach((k) => (state[k] = '')); apply(); }
+    const tog = t.closest<HTMLElement>('[data-filters-toggle]');
+    if (tog) {
+      const panel = document.querySelector<HTMLElement>('[data-filter-panel]')!;
+      const open = panel.classList.toggle('is-open');
+      tog.setAttribute('aria-expanded', String(open));
+    }
+  });
+  apply(false);
+</script>

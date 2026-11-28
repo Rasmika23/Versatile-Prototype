@@ -1,0 +1,237 @@
+---
+/**
+ * Credibility & proof band: a three-slide switcher (prev / next / dots, keyboard arrows).
+ * Never auto-plays (spec section 7). The ghost display words drift in opposite X directions
+ * on scroll, and they slide across when the slide changes.
+ */
+import Scene from './Scene.astro';
+import Icon from './Icon.astro';
+import SplitText from './SplitText.astro';
+import type { Visual } from '../data/prototype';
+
+const slides: { ghost: [string, string]; eyebrow: string; title: string; body: string; points: string[]; visual: Visual }[] = [
+  {
+    ghost: ['Counsel', 'Notary'],
+    eyebrow: 'Legal backing',
+    title: 'A lawyer at *every step,* not just the signing.',
+    body: 'Suda is an Attorney-at-Law, Notary Public and Registered Company Secretary with more than twelve years at the Bar. Title, company, permits and contracts are handled under one roof.',
+    points: ['Attorney-at-Law', 'Notary Public', 'Registered Company Secretary', '12+ years at the Bar'],
+    visual: { scene: 'chambers', tone: 'day', alt: 'Garden chambers in the South' },
+  },
+  {
+    ghost: ['Coast', 'Hills'],
+    eyebrow: 'Southern advisory',
+    title: 'Rooted in the South, from the *surf* to the hills.',
+    body: 'From Weligama to Tangalle, we know which bays are protected, which hills hold water and how each local authority works. That local knowledge saves months.',
+    points: ['Weligama to Tangalle', 'Offices in Matara & Dikwella', 'Coast Conservation know-how', 'Beach, paddy and hill land'],
+    visual: { scene: 'coast', tone: 'dusk', alt: 'Southern coastline at dusk' },
+  },
+  {
+    ghost: ['Protect', 'Prosper'],
+    eyebrow: 'Investor protection',
+    title: 'Your investment *protected* before you commit.',
+    body: 'We check the title chain, structure ownership lawfully for overseas buyers and review every contract and stage payment, so the venture you build is one you can keep.',
+    points: ['Title chain checked', 'Lawful ownership routes', 'Contracts reviewed', 'One accountable adviser'],
+    visual: { scene: 'ridge', tone: 'mist', alt: 'Surveyed plot boundary on a ridge above the sea' },
+  },
+];
+---
+<!--
+  Below 1024px everything stacks in normal flow: ghost words → label and controls → slide → dots,
+  with nothing overlapping. From lg the ghost words lift out of the flow and sit behind the
+  label row (the layered editorial layout), with the slide pushed clear of them.
+-->
+<section class="panel mt-[var(--frame)] select-none bg-sand pb-16 pt-10 md:pb-24 md:pt-14 lg:py-28" aria-roledescription="carousel" aria-label="Why Versatile" data-switcher data-reveal-owner>
+  <div aria-hidden="true" class="pointer-events-none relative overflow-hidden lg:absolute lg:inset-x-0 lg:top-10">
+    <div data-parallax-x="-0.9">
+      <div class="ghost-track flex" data-ghost-a>
+        {slides.map((s) => <p class="t-ghost sw-ghost w-full shrink-0 px-[var(--gutter)] text-ghost lg:px-0">{s.ghost[0]}</p>)}
+      </div>
+    </div>
+    <div data-parallax-x="0.9" class="-mt-[4%]">
+      <div class="ghost-track flex flex-row-reverse" data-ghost-b>
+        {slides.map((s) => <p class="t-ghost sw-ghost ghost-outline w-full shrink-0 pl-[18vw] italic">{s.ghost[1]}</p>)}
+      </div>
+    </div>
+  </div>
+
+  <div class="container-x relative mt-6 lg:mt-0">
+    <div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-4">
+      <p class="eyebrow text-clay"><span class="rule mr-3"></span>Why Versatile</p>
+      <div class="flex items-center gap-3 sm:gap-4">
+        <p class="font-display text-[1.6rem] tabular-nums" aria-hidden="true"><span data-sw-index>01</span><span class="text-ink-soft"> / 0{slides.length}</span></p>
+        <button type="button" class="tap grid size-12 place-items-center rounded-full border border-ink/20 hover:bg-card" data-sw-step="-1" aria-label="Previous"><Icon name="arrow-left" /></button>
+        <button type="button" class="tap grid size-12 place-items-center rounded-full bg-jungle text-sand hover:bg-jungle-deep" data-sw-step="1" aria-label="Next"><Icon name="arrow" /></button>
+      </div>
+    </div>
+
+    <div class="mt-10 grid md:mt-12 lg:mt-[clamp(10rem,16vw,15rem)]">
+      {slides.map((s, i) => (
+        <div
+          class:list={['sw-slide grid gap-10 [grid-area:1/1] md:grid-cols-12 md:gap-12', i === 0 && 'is-active']}
+          role="group"
+          aria-roledescription="slide"
+          aria-label={`${i + 1} of ${slides.length}: ${s.eyebrow}`}
+          aria-hidden={i === 0 ? undefined : 'true'}
+          data-sw-slide={i}
+        >
+          <div class="min-w-0 md:col-span-7">
+            <p class="sw-fade eyebrow text-ink-soft">{s.eyebrow}</p>
+            <SplitText as="h2" class="t-lg mt-5 max-w-[17ch]" text={s.title} manual />
+            <p class="sw-fade mt-7 max-w-[54ch] text-[1.1rem] text-ink-soft md:text-[1.2rem]">{s.body}</p>
+            <!-- two columns only where the text column is wide enough: 640–767 (full width) and lg+ -->
+            <ul class="sw-fade mt-8 grid gap-x-8 gap-y-3 sm:grid-cols-2 md:grid-cols-1 lg:grid-cols-2">
+              {s.points.map((pt) => <li class="flex items-center gap-3 border-t border-ink/10 pt-3 font-medium"><Icon name="check" size={18} class="shrink-0 text-clay" />{pt}</li>)}
+            </ul>
+          </div>
+          <!-- phones: a moderate, centred landscape crop instead of a screen-tall portrait -->
+          <div class="sw-media mx-auto w-full max-w-[34rem] md:col-span-5 md:max-w-none">
+            <div class="overflow-hidden rounded-[1.25rem]">
+              <Scene visual={s.visual} ratio="4:5" seed={`trust-${i}`} class="max-md:aspect-[4/3]" />
+            </div>
+          </div>
+        </div>
+      ))}
+    </div>
+
+    <div class="mt-12 flex gap-2" role="tablist" aria-label="Choose slide">
+      {slides.map((s, i) => (
+        <button type="button" role="tab" class="sw-dot tap flex items-center" data-sw-dot={i} aria-selected={i === 0 ? 'true' : 'false'} aria-label={`Show slide ${i + 1}: ${s.eyebrow}`}>
+          <span class="block h-[3px] w-10 rounded-full bg-ink/15"><span class="block h-full w-full origin-left rounded-full bg-jungle"></span></span>
+        </button>
+      ))}
+    </div>
+  </div>
+</section>
+
+<style>
+  .ghost-outline { color: transparent; -webkit-text-stroke: 1.5px var(--ghost); }
+  /* in-flow ghost words below lg: smaller, so two lines stay a short band above the content */
+  @media (max-width: 1023px) { .sw-ghost { font-size: clamp(4.25rem, 19vw, 11rem); } }
+  .ghost-track { will-change: transform; }
+  .sw-slide { visibility: hidden; }
+  .sw-slide.is-active, .sw-slide.is-leaving { visibility: visible; }
+  :global(html.js) .sw-fade { opacity: 0; }
+  :global(html.js) .sw-media { clip-path: inset(0 100% 0 0 round 1.25rem); }
+  .sw-dot span span { transform: scaleX(0); }
+  [data-switcher] { touch-action: pan-y; }
+</style>
+
+<script>
+  import { createSpring, inView, playReveal, hideReveal, revealOut, SPRING, type Spring } from '../scripts/motion';
+
+  document.querySelectorAll<HTMLElement>('[data-switcher]').forEach((root) => {
+    const slides = [...root.querySelectorAll<HTMLElement>('[data-sw-slide]')];
+    const dots = [...root.querySelectorAll<HTMLElement>('[data-sw-dot]')];
+    const ghostA = root.querySelector<HTMLElement>('[data-ghost-a]')!;
+    const ghostB = root.querySelector<HTMLElement>('[data-ghost-b]')!;
+    const idx = root.querySelector<HTMLElement>('[data-sw-index]')!;
+    let cur = 0;
+
+    // Both ghost lines ride one spring: A is laid out left-to-right, B right-to-left
+    // (flex-row-reverse), so the same value moves them in opposite directions.
+    const ghost = createSpring({ a: 0 }, ({ a }) => {
+      ghostA.style.transform = `translate3d(${(-a * 100).toFixed(3)}%, 0, 0)`;
+      ghostB.style.transform = `translate3d(${(a * 100).toFixed(3)}%, 0, 0)`;
+    }, { tension: 120, friction: 19, precision: 0.0005 });
+
+    // Dot progress bars
+    const dotSprings = dots.map((d, i) => {
+      const bar = d.querySelector<HTMLElement>('span span')!;
+      return createSpring({ s: i === 0 ? 1 : 0 }, ({ s }) => { bar.style.transform = `scaleX(${Math.max(0, s).toFixed(4)})`; }, { ...SPRING.default, precision: 0.002 });
+    });
+    dotSprings[0].set({ s: 1 });
+
+    // Per-slide spring p (0 hidden → 1 shown) drives the body copy rise and the image wipe.
+    const state = slides.map((el) => {
+      const title = el.querySelector<HTMLElement>('[data-reveal]')!;
+      const fades = [...el.querySelectorAll<HTMLElement>('.sw-fade')];
+      const media = el.querySelector<HTMLElement>('.sw-media')!;
+      const mediaInner = media.firstElementChild as HTMLElement;
+      const s = { el, title, leaving: false, spring: null as unknown as Spring<{ p: number }> };
+      s.spring = createSpring({ p: 0 }, ({ p }) => {
+        const q = 1 - p;
+        fades.forEach((f, k) => {
+          const pk = Math.min(1, Math.max(0, p * 1.3 - k * 0.15));
+          f.style.opacity = pk.toFixed(3);
+          f.style.transform = `translate3d(0, ${((1 - pk) * 28).toFixed(2)}px, 0)`;
+        });
+        // Entering wipes in from the left edge; leaving wipes out towards the right.
+        const edge = (Math.max(0, q) * 100).toFixed(2);
+        media.style.clipPath = s.leaving ? `inset(0 0 0 ${edge}% round 1.25rem)` : `inset(0 ${edge}% 0 0 round 1.25rem)`;
+        mediaInner.style.transform = `scale(${(1 + 0.18 * Math.max(0, q)).toFixed(4)})`;
+      }, { tension: 60, friction: 17, precision: 0.002 });
+      return s;
+    });
+
+    const enter = (i: number, delay = 0) => {
+      const s = state[i];
+      s.leaving = false;
+      s.el.classList.remove('is-leaving');
+      s.el.classList.add('is-active');
+      s.el.removeAttribute('aria-hidden');
+      playReveal(s.title, delay);
+      s.spring.to({ p: 1 }, { delay: delay + 140, config: { tension: 60, friction: 17, precision: 0.002 } });
+    };
+    const leave = async (i: number) => {
+      const s = state[i];
+      s.leaving = true;
+      s.el.classList.remove('is-active');
+      s.el.classList.add('is-leaving');
+      s.el.setAttribute('aria-hidden', 'true');
+      revealOut(s.title);
+      await s.spring.to({ p: 0 }, { config: { tension: 200, friction: 26, precision: 0.002 } });
+      if (!s.el.classList.contains('is-active')) { s.el.classList.remove('is-leaving'); hideReveal(s.title); }
+    };
+
+    const go = (n: number) => {
+      const next = (n + slides.length) % slides.length;
+      if (next === cur) { ghost.to({ a: cur }); return; }
+      leave(cur);
+      cur = next;
+      enter(cur, 220);
+      dots.forEach((d, i) => { d.setAttribute('aria-selected', String(i === cur)); dotSprings[i].to({ s: i === cur ? 1 : 0 }); });
+      ghost.to({ a: cur });
+      idx.textContent = String(cur + 1).padStart(2, '0');
+    };
+
+    // First slide plays when the band scrolls into view.
+    inView(root, () => enter(0), { threshold: 0.2 });
+
+    root.querySelectorAll<HTMLElement>('[data-sw-step]').forEach((b) => b.addEventListener('click', () => go(cur + Number(b.dataset.swStep))));
+    dots.forEach((d, i) => d.addEventListener('click', () => go(i)));
+    root.addEventListener('keydown', (e) => {
+      if ((e.target as HTMLElement).closest('input, textarea, select')) return;
+      if (e.key === 'ArrowRight') go(cur + 1);
+      if (e.key === 'ArrowLeft') go(cur - 1);
+    });
+
+    // Drag / swipe with mouse or touch: the ghost words follow the pointer, release past 60px changes slide.
+    let x0 = 0, y0 = 0, dragging = false, horizontal = false;
+    root.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0 || (e.target as HTMLElement).closest('button, a')) return;
+      dragging = true; horizontal = false; x0 = e.clientX; y0 = e.clientY;
+    });
+    root.addEventListener('pointermove', (e) => {
+      if (!dragging) return;
+      const dx = e.clientX - x0;
+      if (!horizontal) {
+        if (Math.abs(e.clientY - y0) > 10 && Math.abs(e.clientY - y0) > Math.abs(dx)) { dragging = false; return; }
+        if (Math.abs(dx) < 8) return;
+        horizontal = true;
+        root.setPointerCapture(e.pointerId);
+      }
+      ghost.set({ a: cur - dx / root.clientWidth });
+    });
+    const end = (e: PointerEvent) => {
+      if (!dragging) return;
+      dragging = false;
+      if (!horizontal) return;
+      const dx = e.clientX - x0;
+      if (Math.abs(dx) > 60) go(cur + (dx < 0 ? 1 : -1));
+      else ghost.to({ a: cur }, { config: SPRING.wobbly });
+    };
+    root.addEventListener('pointerup', end);
+    root.addEventListener('pointercancel', end);
+  });
+</script>

@@ -1,0 +1,6 @@
+# Install the WebAssembly build of Astro's compiler alongside the native one.
+# Windows Smart App Control blocks the unsigned native binary (astro.win32-x64-msvc.node),
+# and Astro falls back to this WASM package automatically.
+supportedArchitectures:
+  os: [current]
+  cpu: [current, wasm32]

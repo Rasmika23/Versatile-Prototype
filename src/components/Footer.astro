@@ -1,0 +1,70 @@
+---
+import BrandMark from './BrandMark.astro';
+import Icon from './Icon.astro';
+import SplitText from './SplitText.astro';
+import { SITE, waLink } from '../data/prototype';
+
+interface Props { waHref?: string; showCta?: boolean }
+const { waHref = waLink(), showCta = true } = Astro.props;
+const year = 2026;
+---
+<footer class="panel mb-[var(--frame)] mt-[var(--frame)] bg-jungle text-sand">
+  {showCta && (
+    <section class="container-x border-b border-sand/15 py-20 md:py-28" aria-labelledby="cta-title">
+      <p class="eyebrow text-sand/60"><span class="rule mr-3 text-clay"></span>Begin with the end in mind</p>
+      <SplitText as="h2" id="cta-title" class="t-xl mt-6 max-w-[14ch]" text="Tell Suda what you want to *build.*" />
+      <div class="mt-10 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:gap-4" data-inview style="--d:200ms">
+        <a href={waHref} class="btn btn-wa"><Icon name="whatsapp" /> WhatsApp Suda</a>
+        <button type="button" class="btn btn-light" data-open-enquiry>Send an enquiry <Icon name="arrow" size={16} class="btn-arrow" /></button>
+        <a href={`tel:${SITE.phone}`} class="btn btn-outline text-sand"><Icon name="phone" size={18} /> {SITE.phoneDisplay}</a>
+      </div>
+    </section>
+  )}
+
+  <!-- stacked on phones, 2×2 on tablets, one row of four from lg -->
+  <div class="container-x grid gap-10 py-14 sm:grid-cols-2 sm:gap-12 md:py-16 lg:grid-cols-12">
+    <div class="sm:col-span-2 lg:col-span-4">
+      <BrandMark size={40} />
+      <p class="mt-6 max-w-[28ch] font-display text-[1.75rem] leading-tight">Create something that lasts in the South of Sri Lanka.</p>
+    </div>
+
+    <nav class="lg:col-span-2" aria-label="Footer">
+      <p class="eyebrow text-sand/50">Explore</p>
+      <ul class="mt-5 space-y-1">
+        {[['Land', '/land'], ['How we work', '/how-we-work'], ['About Suda', '/about'], ['Contact', '/contact']].map(([l, h]) => (
+          <li><a href={h} class="tap inline-flex items-center hover:text-white">{l}</a></li>
+        ))}
+      </ul>
+    </nav>
+
+    <div class="lg:col-span-3">
+      <p class="eyebrow text-sand/50">Offices</p>
+      <ul class="mt-5 space-y-5">
+        {SITE.offices.map((o) => (
+          <li>
+            <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(o.mapsQuery)}`} class="group inline-flex gap-3" rel="noopener" target="_blank">
+              <Icon name="pin" size={18} class="mt-1 shrink-0 text-clay" />
+              <span><span class="block font-semibold text-white group-hover:underline">{o.name}</span><span class="text-sand/70 text-[0.95rem]">{o.address.slice(1).join(', ')}</span></span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </div>
+
+    <div class="min-w-0 lg:col-span-3">
+      <p class="eyebrow text-sand/50">Talk to us</p>
+      <ul class="mt-5 space-y-1">
+        <li><a href={waHref} class="tap inline-flex items-center gap-3 hover:text-white"><Icon name="whatsapp" size={18} class="shrink-0" /> WhatsApp</a></li>
+        <li><a href={`tel:${SITE.phone}`} class="tap inline-flex items-center gap-3 hover:text-white"><Icon name="phone" size={18} class="shrink-0" /> {SITE.phoneDisplay}</a></li>
+        {/* PENDING: confirm the business email address with the client. */}
+        <li><a href={`mailto:${SITE.email}`} class="tap break-safe inline-flex max-w-full items-center gap-3 hover:text-white"><Icon name="mail" size={18} class="shrink-0" /> <span class="min-w-0">{SITE.email}</span></a></li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- extra bottom room on phones so the floating WhatsApp button never sits on the Privacy link -->
+  <div class="container-x flex flex-col gap-3 border-t border-sand/15 pt-6 pb-24 text-sm text-sand/60 md:flex-row md:items-center md:justify-between md:pb-6">
+    <p>© {year} Versatile. Land, legal and investment support in the South of Sri Lanka.</p>
+    <p class="flex flex-wrap gap-x-6"><a href="/privacy" class="tap inline-flex items-center hover:text-white">Privacy</a><span class="inline-flex items-center">Prototype · sample content</span></p>
+  </div>
+</footer>

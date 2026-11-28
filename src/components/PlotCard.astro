@@ -1,0 +1,59 @@
+---
+import Scene from './Scene.astro';
+import Icon from './Icon.astro';
+import { areaOf, plotUrl, priceText, STATUS_LABEL, USE_LABEL, fmt, toM2, type Plot } from '../data/prototype';
+
+interface Props {
+  plot: Plot;
+  /** Adds the data-* attributes the land filter reads. */
+  filterable?: boolean;
+  delay?: number;
+  class?: string;
+  headingLevel?: 'h2' | 'h3';
+}
+const { plot: p, filterable = false, delay = 0, class: cls, headingLevel: H = 'h3' } = Astro.props;
+const area = areaOf(p);
+const price = priceText(p);
+const filterAttrs = filterable
+  ? {
+      'data-plot': p.ref,
+      'data-area': p.area,
+      'data-uses': p.suitableFor.join(' '),
+      'data-tenure': p.tenure,
+      'data-extent': String(p.extentPerches),
+      'data-price': String(p.priceDisplay === 'show' ? p.priceLkr ?? 0 : 0),
+      'data-status': p.status,
+      'data-listed': p.listedDate,
+    }
+  : {};
+---
+<article
+  {...filterAttrs}
+  class:list={['plot-card group relative', filterable && p.status === 'sold' && 'is-filtered', cls]}
+  data-inview
+  style={`--d:${delay}ms`}
+>
+  <a href={plotUrl(p)} class="block overflow-hidden rounded-[1.25rem] bg-card ring-1 ring-mist transition-shadow" data-spring="lift zoom">
+    <div class="relative aspect-[3/2] overflow-hidden">
+      <div data-spring-target class="h-full w-full origin-center">
+        <Scene visual={p.photos[0]} ratio="3:2" seed={p.ref} class="h-full object-cover" />
+      </div>
+      <span class={`badge badge-${p.status} absolute left-4 top-4`}>{STATUS_LABEL[p.status]}</span>
+      <span class="absolute right-4 top-4 rounded-full bg-card/90 px-3 py-1 font-sans text-xs font-semibold tracking-wider text-ink backdrop-blur">{p.ref}</span>
+    </div>
+    <div class="relative p-5 md:p-6">
+      <p class="eyebrow flex items-center gap-2 text-clay"><Icon name="pin" size={14} /> {area.name} · {area.district}</p>
+      <H class="mt-3 pr-12 text-[clamp(1.6rem,1.4rem+0.6vw,2rem)] leading-[1.05]">{p.title}</H>
+      <dl class="mt-5 grid grid-cols-2 gap-3 border-t border-mist pt-4 text-[0.95rem]">
+        <div class="min-w-0"><dt class="text-xs uppercase tracking-wider text-ink-soft">Extent</dt><dd class="mt-0.5 font-semibold">{p.extentPerches} perches <span class="whitespace-nowrap font-normal text-ink-soft">· {fmt(toM2(p.extentPerches))} m²</span></dd></div>
+        <div class="min-w-0"><dt class="text-xs uppercase tracking-wider text-ink-soft">Price</dt><dd class="mt-0.5 font-semibold text-jungle">{price.short}</dd></div>
+      </dl>
+      <ul class="mt-4 flex flex-wrap gap-2 pr-12" aria-label="Suitable for">
+        {p.suitableFor.slice(0, 3).map((u) => <li class="rounded-full bg-sand px-3 py-1 text-sm font-medium text-ink">{USE_LABEL[u]}</li>)}
+      </ul>
+      <span class="absolute bottom-5 right-5 grid size-11 place-items-center rounded-full bg-jungle text-sand md:bottom-6 md:right-6" aria-hidden="true">
+        <Icon name="arrow-up-right" size={18} />
+      </span>
+    </div>
+  </a>
+</article>

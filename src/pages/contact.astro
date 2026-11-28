@@ -1,0 +1,102 @@
+---
+/** Contact (spec section 5). Job: let a visitor reach Suda by the channel they prefer in one step. */
+import BaseLayout from '../layouts/BaseLayout.astro';
+import PageHero from '../components/PageHero.astro';
+import EnquiryForm from '../components/EnquiryForm.astro';
+import Icon from '../components/Icon.astro';
+import SouthCoastMap from '../components/SouthCoastMap.astro';
+import { SITE, waLink } from '../data/prototype';
+
+const wa = waLink();
+const channels = [
+  { icon: 'whatsapp', label: 'WhatsApp', value: 'Fastest reply', href: wa, cls: 'bg-whatsapp text-[#0f2a1a]' },
+  { icon: 'phone', label: 'Call', value: SITE.phoneDisplay, href: `tel:${SITE.phone}`, cls: 'bg-jungle text-sand' },
+  { icon: 'mail', label: 'Email', value: SITE.email, href: `mailto:${SITE.email}`, cls: 'bg-card text-ink ring-1 ring-mist' },
+] as const;
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'LegalService',
+  name: 'Versatile',
+  telephone: SITE.phone,
+  email: SITE.email,
+  location: SITE.offices.map((o) => ({ '@type': 'Place', name: `${o.name} office`, address: { '@type': 'PostalAddress', addressLocality: o.name, addressCountry: 'LK' } })),
+};
+---
+<BaseLayout
+  title="Contact Suda"
+  description="WhatsApp, call or email Suda, or send a one-screen enquiry. Offices in Matara and Dikwella."
+  headerTone="light"
+  jsonLd={jsonLd}
+  footerCta={false}
+>
+  <PageHero eyebrow="Contact" title="Start with *one message.*" intro="Choose the channel that suits you. Suda replies personally, usually within one working day." ghost="Hello" />
+
+  <section class="container-x -mt-2 pt-10" aria-label="Direct contact">
+    <!-- 1 column on phones, 2 on tablets (email spans the row), 3 from lg -->
+    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      {channels.map((c, i) => (
+        <a href={c.href} class:list={[`group flex min-w-0 items-center justify-between gap-4 rounded-[1.25rem] p-5 sm:p-6 md:p-7 ${c.cls}`, i === 2 && 'sm:col-span-2 lg:col-span-1']} data-inview data-spring="lift nudge" style={`--d:${i * 90}ms`}>
+          <span class="flex min-w-0 items-center gap-4">
+            <span class="grid size-12 shrink-0 place-items-center rounded-full bg-current/10"><Icon name={c.icon} size={22} /></span>
+            <span class="min-w-0"><span class="block font-display text-[1.8rem] leading-none">{c.label}</span><span class="break-safe mt-1 block text-sm opacity-80">{c.value}</span></span>
+          </span>
+          <span data-spring-target class="inline-block shrink-0"><Icon name="arrow" /></span>
+        </a>
+      ))}
+    </div>
+    {/* PENDING: email address to be confirmed with the client. */}
+  </section>
+
+  <section class="container-x grid gap-12 py-20 md:py-24 lg:grid-cols-12" aria-labelledby="form-title">
+    <div class="lg:col-span-4">
+      <p class="eyebrow text-clay" data-inview><span class="rule mr-3"></span>Enquiry form</p>
+      <h2 id="form-title" class="t-md mt-5" data-inview>Tell us a little about your plans.</h2>
+      <p class="mt-5 text-ink-soft" data-inview>One screen, no wizard. If you are asking about a specific plot, mention its reference code (for example VL-001).</p>
+      <dl class="mt-10 grid gap-5 border-t border-mist pt-8 text-[0.98rem]">
+        <div><dt class="font-semibold">Reply time</dt><dd class="text-ink-soft">Usually within one working day (PENDING client commitment)</dd></div>
+        <div><dt class="font-semibold">Languages</dt><dd class="text-ink-soft">English, Sinhala</dd></div>
+      </dl>
+    </div>
+    <div class="min-w-0 rounded-[1.5rem] bg-sand p-5 sm:p-6 md:p-10 lg:col-span-8" data-inview style="--d:120ms">
+      <EnquiryForm id="contact" />
+    </div>
+  </section>
+
+  <section class="panel bg-sand py-20 md:py-24" aria-labelledby="offices-title">
+    <div class="container-x">
+      <h2 id="offices-title" class="t-lg">Visit an office</h2>
+      <div class="mt-10 grid gap-6 md:grid-cols-2">
+        {SITE.offices.map((o, i) => (
+          <article class="overflow-hidden rounded-[1.5rem] bg-card ring-1 ring-mist" data-inview style={`--d:${i * 100}ms`}>
+            <div class="p-5 sm:p-6 md:p-8">
+              <p class="eyebrow text-clay">Office 0{i + 1}</p>
+              <h3 class="mt-3 text-[clamp(2rem,1.7rem+1.2vw,2.4rem)]">{o.name}</h3>
+              <address class="mt-3 not-italic text-ink-soft">{o.address.map((l) => <span class="block">{l}</span>)}</address>
+              <p class="mt-3 text-sm font-medium">{o.hours}</p>
+              <div class="mt-6 flex flex-wrap gap-3">
+                <a href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(o.mapsQuery)}`} target="_blank" rel="noopener" class="btn btn-primary">Get directions <Icon name="arrow-up-right" size={16} /></a>
+                <a href={`tel:${SITE.phone}`} class="btn btn-outline text-jungle">Book a visit</a>
+              </div>
+            </div>
+            <!-- Lazy map: production loads Leaflet tiles only after this button is pressed (no third-party data on page load). -->
+            <div class="relative border-t border-mist">
+              <SouthCoastMap offices class="rounded-none! ring-0!" />
+              <div class="absolute inset-0 grid place-items-center bg-sand/40" data-map-veil>
+                <button type="button" class="btn btn-light shadow-lg" data-map-load aria-label={`Load interactive map for the ${o.name} office`}><Icon name="map" size={18} /> Load interactive map</button>
+              </div>
+            </div>
+          </article>
+        ))}
+      </div>
+    </div>
+  </section>
+</BaseLayout>
+
+<script>
+  document.querySelectorAll<HTMLButtonElement>('[data-map-load]').forEach((b) =>
+    b.addEventListener('click', () => {
+      const veil = b.closest<HTMLElement>('[data-map-veil]');
+      if (veil) veil.innerHTML = '<span class="rounded-full bg-card px-4 py-2 text-sm shadow">Prototype: Leaflet + OpenStreetMap would load here</span>';
+    }),
+  );
+</script>

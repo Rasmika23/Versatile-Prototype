@@ -1,0 +1,155 @@
+---
+/**
+ * One-screen enquiry form (spec section 10).
+ *  full:  Name, Phone/WhatsApp + country code, Email (optional), "I am looking to", Message (optional), Consent
+ *  short: Name, Phone/WhatsApp, Message (plot pages)
+ * A hidden plot reference is attached on plot pages; a hidden honeypot field catches bots.
+ *
+ * PROTOTYPE: submission validates in the browser, then shows a simulated confirmation.
+ * Phase 2 wires this to POST /api/enquiry (Cloudflare Pages Function), which re-validates,
+ * verifies Cloudflare Turnstile, stores the enquiry in D1, then emails the client with the
+ * intent and plot reference in the subject line.
+ */
+import Icon from './Icon.astro';
+import { COUNTRY_CODES, waLink } from '../data/prototype';
+
+interface Props {
+  id: string;
+  variant?: 'full' | 'short';
+  plotRef?: string;
+  waHref?: string;
+  submitLabel?: string;
+}
+const { id, variant = 'full', plotRef = '', waHref = waLink(), submitLabel } = Astro.props;
+const INTENTS = ['Buy or lease land', 'Start a business', 'Get legal or permit help', 'Something else'];
+---
+<div class="enquiry" data-enquiry-root>
+  <form data-enquiry-form data-variant={variant} novalidate class="grid gap-5" aria-describedby={`${id}-note`}>
+    <input type="hidden" name="plotRef" value={plotRef} data-plot-ref-input />
+    <!-- honeypot: real visitors never see or fill this -->
+    <div aria-hidden="true" class="absolute -left-[9999px] h-px w-px overflow-hidden">
+      <label>Leave this empty <input type="text" name="company_website" tabindex="-1" autocomplete="off" /></label>
+    </div>
+
+    <div class:list={['grid gap-5', variant === 'full' && 'sm:grid-cols-2']}>
+      <div class="min-w-0">
+        <label class="field-label" for={`${id}-name`}>Name</label>
+        <input class="field" id={`${id}-name`} name="name" autocomplete="name" required maxlength="120" aria-describedby={`${id}-name-err`} />
+        <p class="field-error" id={`${id}-name-err`} hidden>Please tell us your name.</p>
+      </div>
+      <div class="min-w-0">
+        <label class="field-label" for={`${id}-phone`}>Phone or WhatsApp</label>
+        <!-- min-w-0 on the input lets it shrink, so code + number always fit inside a 360px form -->
+        <div class="flex min-w-0 gap-2">
+          <select class="field w-[6.5rem] shrink-0 pl-3 pr-8" name="dial" aria-label="Country code" autocomplete="tel-country-code">
+            {COUNTRY_CODES.map((c) => <option value={c.dial} data-iso={c.iso}>{c.flag} {c.dial}</option>)}
+          </select>
+          <input class="field min-w-0 flex-1" id={`${id}-phone`} name="phone" type="tel" inputmode="tel" autocomplete="tel-national" required maxlength="20" aria-describedby={`${id}-phone-err`} />
+        </div>
+        <p class="field-error" id={`${id}-phone-err`} hidden>Please add a phone number we can reach you on.</p>
+      </div>
+    </div>
+
+    {variant === 'full' && (
+      <div class="grid gap-5 sm:grid-cols-2">
+        <div>
+          <label class="field-label" for={`${id}-email`}>Email <span class="font-normal text-ink-soft">(optional)</span></label>
+          <input class="field" id={`${id}-email`} name="email" type="email" autocomplete="email" maxlength="160" aria-describedby={`${id}-email-err`} />
+          <p class="field-error" id={`${id}-email-err`} hidden>That email address doesn’t look right.</p>
+        </div>
+        <div>
+          <label class="field-label" for={`${id}-intent`}>I am looking to</label>
+          <select class="field" id={`${id}-intent`} name="intent" required aria-describedby={`${id}-intent-err`}>
+            <option value="">Choose one</option>
+            {INTENTS.map((i) => <option>{i}</option>)}
+          </select>
+          <p class="field-error" id={`${id}-intent-err`} hidden>Please choose what you are looking to do.</p>
+        </div>
+      </div>
+    )}
+
+    <div>
+      <label class="field-label" for={`${id}-msg`}>Message <span class="font-normal text-ink-soft">(optional)</span></label>
+      <textarea class="field min-h-[7.5rem] resize-y" id={`${id}-msg`} name="message" rows="4" maxlength="2000" placeholder={plotRef ? `A question about ${plotRef}, or when you'd like to visit` : 'What you would like to build, where, and roughly when'}></textarea>
+    </div>
+
+    {variant === 'full' ? (
+      <div>
+        <label class="flex cursor-pointer items-start gap-3 text-[0.95rem]">
+          <input type="checkbox" name="consent" required class="mt-1 size-5 shrink-0 accent-[var(--jungle)]" aria-describedby={`${id}-consent-err`} />
+          <span>I agree that Versatile may use these details to reply to my enquiry, as set out in the <a href="/privacy" class="underline underline-offset-2">privacy notice</a>.</span>
+        </label>
+        <p class="field-error" id={`${id}-consent-err`} hidden>Please agree so that we can reply.</p>
+      </div>
+    ) : (
+      <p class="text-sm text-ink-soft">We only use your details to reply. <a href="/privacy" class="underline underline-offset-2">Privacy notice</a>.</p>
+    )}
+
+    <div class:list={['flex flex-col gap-3', variant === 'full' && 'sm:flex-row sm:items-center']}>
+      <button type="submit" class:list={['btn btn-primary w-full', variant === 'full' && 'sm:w-auto']}>
+        <span data-submit-label>{submitLabel ?? (plotRef ? `Send enquiry about ${plotRef}` : 'Send enquiry')}</span>
+        <Icon name="arrow" size={16} class="btn-arrow" />
+      </button>
+      <p id={`${id}-note`} class="text-sm text-ink-soft">Suda usually replies within one working day.</p>
+    </div>
+  </form>
+
+  <div data-enquiry-done hidden role="status" tabindex="-1" class="rounded-2xl bg-sand p-6 text-center md:p-10">
+    <span class="mx-auto grid size-14 place-items-center rounded-full bg-jungle text-sand"><Icon name="check" size={26} /></span>
+    <p class="mt-5 font-display text-[2rem] leading-tight">Thank you. Your enquiry is on its way.</p>
+    <p class="mx-auto mt-2 max-w-[36ch] text-ink-soft" data-done-detail>Suda will reply personally, usually within one working day. For a faster answer, message him on WhatsApp.</p>
+    <a href={waHref} class="btn btn-wa mt-6" data-done-wa><Icon name="whatsapp" /> WhatsApp now</a>
+    <p class="mt-4 text-xs text-ink-soft">Prototype: nothing was sent. Phase 2 posts to /api/enquiry.</p>
+  </div>
+</div>
+
+<script>
+  import { track } from '../scripts/analytics';
+
+  const PHONE_RE = /^[0-9 ()-]{6,20}$/;
+  const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+  function setError(form: HTMLFormElement, name: string, bad: boolean) {
+    const el = form.elements.namedItem(name) as HTMLInputElement | null;
+    if (!el) return true;
+    el.setAttribute('aria-invalid', String(bad));
+    const err = document.getElementById(el.getAttribute('aria-describedby') ?? '');
+    if (err) err.hidden = !bad;
+    return !bad;
+  }
+
+  document.querySelectorAll<HTMLFormElement>('form[data-enquiry-form]').forEach((form) => {
+    if (form.dataset.bound) return;
+    form.dataset.bound = '1';
+    const root = form.closest<HTMLElement>('[data-enquiry-root]')!;
+
+    // Country code defaults to Sri Lanka (+94) in the prototype. Production pre-selects the
+    // visitor's country from Cloudflare's CF-IPCountry header (spec section 10).
+
+
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const v = (n: string) => ((form.elements.namedItem(n) as HTMLInputElement | null)?.value ?? '').trim();
+      if (v('company_website')) return; // honeypot
+      const checks = [
+        setError(form, 'name', !v('name')),
+        setError(form, 'phone', !PHONE_RE.test(v('phone'))),
+        setError(form, 'email', !!v('email') && !EMAIL_RE.test(v('email'))),
+        setError(form, 'intent', form.dataset.variant === 'full' && !v('intent')),
+        setError(form, 'consent', form.dataset.variant === 'full' && !(form.elements.namedItem('consent') as HTMLInputElement).checked),
+      ];
+      if (checks.includes(false)) {
+        form.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
+        return;
+      }
+      const ref = v('plotRef');
+      // Phase 2: await fetch('/api/enquiry', { method: 'POST', body: new FormData(form) }) with the Turnstile token.
+      track('form_submit', ref ? { ref, intent: v('intent') } : { intent: v('intent') });
+      if (ref) track('plot_enquiry', { ref });
+      form.hidden = true;
+      const done = root.querySelector<HTMLElement>('[data-enquiry-done]')!;
+      done.hidden = false;
+      done.focus();
+    });
+  });
+</script>

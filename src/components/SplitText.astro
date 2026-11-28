@@ -1,0 +1,43 @@
+---
+/**
+ * Clip-mask word reveal. Each word sits in an overflow-hidden mask with bottom padding
+ * (so descenders are never clipped) and slides from translateY(115%) to 0 when the
+ * wrapper gets .is-in (set by initReveals, or manually for data-reveal="manual").
+ * Use "\n" in text for a forced line break; wrap a phrase in *asterisks* to italicise it in clay.
+ */
+interface Props {
+  text: string;
+  as?: 'h1' | 'h2' | 'h3' | 'p' | 'span' | 'div';
+  class?: string;
+  delay?: number; // ms
+  manual?: boolean;
+  id?: string;
+}
+const { text, as: Tag = 'h2', class: cls, delay = 0, manual = false, id } = Astro.props;
+const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+let i = 0;
+const html = text
+  .split('\n')
+  .map((line) => {
+    let accent = false;
+    return line
+      .split(' ')
+      .filter(Boolean)
+      .map((raw) => {
+        let w = raw;
+        const opens = w.startsWith('*');
+        if (opens) { accent = true; w = w.slice(1); }
+        const closes = w.endsWith('*');
+        if (closes) w = w.slice(0, -1);
+        const cls = accent ? ' class="italic text-clay"' : '';
+        if (closes) accent = false;
+        return `<span class="mask"><span style="--i:${i++}"${cls}>${esc(w)}</span></span>`;
+      })
+      .join(' ');
+  })
+  .join('<br />');
+---
+<Tag id={id} class={cls} data-reveal={manual ? 'manual' : ''} style={delay ? `--d:${delay}ms` : undefined} aria-label={text.replace(/\*/g, '').replace(/\n/g, ' ')}>
+  <span aria-hidden="true" set:html={html} />
+</Tag>

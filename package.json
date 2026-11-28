@@ -1,0 +1,24 @@
+{
+  "name": "versatile-prototype",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@11.9.0",
+  "description": "Clickable frontend prototype of the Versatile.lk revamp for the stakeholder demo. Mock data only.",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "check": "astro check"
+  },
+  "dependencies": {
+    "@tailwindcss/vite": "^4.3.5",
+    "astro": "^7.4.13",
+    "lenis": "^1.3.27",
+    "tailwindcss": "^4.3.5"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.12",
+    "@astrojs/compiler-binding-wasm32-wasi": "^0.5.3",
+    "typescript": "^6.0.3"
+  }
+}

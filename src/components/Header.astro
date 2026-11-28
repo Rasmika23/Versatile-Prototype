@@ -1,0 +1,173 @@
+---
+/**
+ * Fixed header (spec section 4): logo left → Home; Land, How we work, About; Contact as a button.
+ * Transparent over the page top, turns Jungle on scroll, hides while scrolling down.
+ * Below 1024px the links move into a full-screen drawer.
+ */
+import BrandMark from './BrandMark.astro';
+import Icon from './Icon.astro';
+import { SITE, waLink } from '../data/prototype';
+
+interface Props { tone?: 'light' | 'dark'; waHref?: string }
+const { tone = 'dark', waHref = waLink() } = Astro.props;
+const path = Astro.url.pathname.replace(/\/$/, '') || '/';
+const links = [
+  { href: '/land', label: 'Land' },
+  { href: '/how-we-work', label: 'How we work' },
+  { href: '/about', label: 'About' },
+];
+const isActive = (href: string) => path === href || path.startsWith(href + '/');
+---
+<header id="site-header" data-tone={tone} class="site-header fixed inset-x-0 top-0 z-50">
+  <div class="header-bar mx-[var(--frame)] mt-[var(--frame)] rounded-[calc(var(--radius-panel)*0.6)]">
+    <div class="container-x flex h-[var(--header-h)] items-center justify-between gap-6">
+      <a href="/" class="tap flex items-center" aria-label="Versatile, home"><BrandMark /></a>
+
+      <nav class="hidden items-center gap-1 lg:flex" aria-label="Main">
+        {links.map((l) => (
+          <a href={l.href} class:list={['nav-link tap relative inline-flex items-center px-4 text-[0.95rem] font-medium', isActive(l.href) && 'is-active']} aria-current={isActive(l.href) ? 'page' : undefined}>
+            {l.label}
+          </a>
+        ))}
+        <a href={waHref} class="tap ml-3 inline-flex items-center gap-2 px-3 text-[0.95rem] font-medium" aria-label="WhatsApp Suda">
+          <Icon name="whatsapp" size={18} /> <span class="hidden xl:inline">WhatsApp</span>
+        </a>
+        <a href="/contact" class="btn header-cta ml-2" data-magnetic="0.25" aria-current={isActive('/contact') ? 'page' : undefined}>Contact <Icon name="arrow" size={16} class="btn-arrow" /></a>
+      </nav>
+
+      <div class="flex items-center gap-2 lg:hidden">
+        <a href={`tel:${SITE.phone}`} class="tap grid place-items-center rounded-full" aria-label={`Call ${SITE.phoneDisplay}`}><Icon name="phone" size={20} /></a>
+        <button type="button" class="tap inline-flex items-center gap-2 rounded-full border border-current/25 px-4 text-sm font-medium" aria-controls="drawer" aria-expanded="false" data-drawer-open>
+          Menu <Icon name="menu" size={18} />
+        </button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<!-- Mobile / tablet fullscreen menu overlay: opens as a circle from the Menu button -->
+<div id="drawer" class="drawer fixed inset-0 z-[60] lg:hidden" aria-hidden="true" role="dialog" aria-modal="true" aria-label="Menu" inert>
+  <!-- Scrolls internally on short screens (landscape phones), so the call-to-action block is never cut off. -->
+  <div class="drawer-panel absolute inset-0 flex max-h-dvh flex-col overflow-y-auto overflow-x-hidden overscroll-contain bg-jungle text-sand" data-drawer-panel data-lenis-prevent>
+    <p aria-hidden="true" class="t-ghost pointer-events-none fixed -bottom-[0.12em] -left-[0.04em] text-sand/[0.05]" data-drawer-ghost>Versatile</p>
+    <div class="relative flex h-[calc(var(--header-h)+var(--frame))] shrink-0 items-center justify-between px-[var(--gutter)] pt-[var(--frame)]">
+      <BrandMark />
+      <button type="button" class="tap inline-flex items-center gap-2 rounded-full border border-sand/30 px-4 text-sm" data-drawer-close>Close <Icon name="close" size={18} /></button>
+    </div>
+    <nav class="relative flex flex-1 flex-col justify-center px-[var(--gutter)] py-4" aria-label="Mobile">
+      {[{ href: '/', label: 'Home' }, ...links, { href: '/contact', label: 'Contact' }].map((l, i) => (
+        <a href={l.href} class="drawer-link group flex min-h-11 items-baseline gap-4 py-[min(0.75rem,1.2dvh)] font-display text-[clamp(2rem,min(11vw,7.5dvh),5.5rem)] leading-[0.95]" aria-current={isActive(l.href) || (l.href === '/' && path === '/') ? 'page' : undefined}>
+          <span class="mask"><span class="font-sans text-xs tracking-[0.2em] text-sand/50" data-drawer-word>0{i + 1}</span></span>
+          <span class="mask"><span class="group-aria-[current=page]:italic group-aria-[current=page]:text-clay" data-drawer-word>{l.label}</span></span>
+        </a>
+      ))}
+    </nav>
+    <div class="relative grid shrink-0 gap-3 px-[var(--gutter)] pt-6 pb-[calc(2rem+env(safe-area-inset-bottom))] sm:grid-cols-2" data-drawer-foot>
+      <a href={waHref} class="btn btn-wa w-full"><Icon name="whatsapp" /> WhatsApp Suda</a>
+      <a href={`tel:${SITE.phone}`} class="btn btn-outline w-full text-sand"><Icon name="phone" size={18} /> Call {SITE.phoneDisplay}</a>
+      <p class="pt-2 text-center text-xs text-sand/60 sm:col-span-2">Offices in Matara &amp; Dikwella</p>
+    </div>
+  </div>
+</div>
+
+<style>
+  .site-header { will-change: transform; }
+  .header-bar { transition: background-color .35s, color .35s, box-shadow .35s, backdrop-filter .35s; }
+  .site-header[data-tone="dark"] .header-bar { color: var(--sand); }
+  .site-header[data-tone="light"] .header-bar { color: var(--ink); }
+  .site-header.is-scrolled .header-bar { background: color-mix(in srgb, var(--jungle) 94%, transparent); color: var(--sand); backdrop-filter: blur(12px); box-shadow: 0 10px 30px -18px rgba(0,0,0,.45); }
+  .nav-link::after { content: ""; position: absolute; left: 1rem; right: 1rem; bottom: .7rem; height: 1px; background: currentColor; transform: scaleX(0); transform-origin: right; transition: transform .4s var(--ease-out); }
+  .nav-link:hover::after, .nav-link.is-active::after { transform: scaleX(1); transform-origin: left; }
+  .nav-link.is-active::after { background: var(--clay); height: 2px; }
+  .header-cta { background: var(--sand); color: var(--jungle); }
+  .site-header[data-tone="light"]:not(.is-scrolled) .header-cta { background: var(--jungle); color: #fff; }
+
+  .drawer { visibility: hidden; }
+  .drawer.is-open, .drawer.is-closing { visibility: visible; }
+  .drawer-panel { clip-path: circle(0% at 100% 0%); }
+  .drawer [data-drawer-word] { transform: translate3d(0, 110%, 0); }
+  .drawer [data-drawer-foot] { opacity: 0; }
+</style>
+
+<script>
+  import { createSpring, lockScroll, unlockScroll, SPRING } from '../scripts/motion';
+
+  /* ── Header: turns solid after 24px, springs out of view while scrolling down ── */
+  const header = document.getElementById('site-header')!;
+  const hide = createSpring({ y: 0 }, ({ y }) => { header.style.transform = y ? `translate3d(0, ${y.toFixed(2)}%, 0)` : ''; }, { tension: 220, friction: 28, precision: 0.05 });
+  let lastY = window.scrollY;
+  let hidden = false;
+  const onScroll = () => {
+    const y = window.scrollY;
+    header.classList.toggle('is-scrolled', y > 24);
+    if (!hidden && y > lastY + 4 && y > 320) { hidden = true; hide.to({ y: -130 }); }
+    if (hidden && (y < lastY - 4 || y < 120)) { hidden = false; hide.to({ y: 0 }, { config: { tension: 260, friction: 24, precision: 0.05 } }); }
+    lastY = y;
+  };
+  addEventListener('scroll', onScroll, { passive: true });
+  onScroll();
+
+  /* ── Fullscreen menu overlay ── */
+  const drawer = document.getElementById('drawer')!;
+  const panel = drawer.querySelector<HTMLElement>('[data-drawer-panel]')!;
+  const ghost = drawer.querySelector<HTMLElement>('[data-drawer-ghost]')!;
+  const foot = drawer.querySelector<HTMLElement>('[data-drawer-foot]')!;
+  const opener = document.querySelector<HTMLButtonElement>('[data-drawer-open]')!;
+  const words = [...drawer.querySelectorAll<HTMLElement>('[data-drawer-word]')];
+  let origin = '100% 0%';
+  let isOpen = false;
+
+  // p: 0 closed → 1 open. The circle needs ~150% radius to cover the far corner.
+  const reveal = createSpring({ p: 0 }, ({ p }) => {
+    panel.style.clipPath = `circle(${(Math.max(0, p) * 150).toFixed(2)}% at ${origin})`;
+    ghost.style.transform = `translate3d(${((1 - p) * 12).toFixed(2)}%, 0, 0)`;
+  }, { ...SPRING.overlay, precision: 0.002 });
+  const wordSprings = words.map((w) => createSpring({ y: 110 }, ({ y }) => { w.style.transform = `translate3d(0, ${y.toFixed(2)}%, 0)`; }, { ...SPRING.text, precision: 0.05 }));
+  const footSpring = createSpring({ p: 0 }, ({ p }) => {
+    foot.style.opacity = Math.min(1, Math.max(0, p)).toFixed(3);
+    foot.style.transform = `translate3d(0, ${((1 - p) * 24).toFixed(2)}px, 0)`;
+  }, { ...SPRING.rise, precision: 0.002 });
+
+  const open = () => {
+    if (isOpen) return;
+    isOpen = true;
+    const r = opener.getBoundingClientRect();
+    origin = `${r.left + r.width / 2}px ${r.top + r.height / 2}px`;
+    drawer.classList.remove('is-closing'); drawer.classList.add('is-open');
+    drawer.removeAttribute('inert'); drawer.setAttribute('aria-hidden', 'false');
+    opener.setAttribute('aria-expanded', 'true');
+    lockScroll();
+    reveal.to({ p: 1 }, { config: { ...SPRING.overlay, precision: 0.002 } });
+    // Number + label pairs rise in a stagger, two words per link.
+    wordSprings.forEach((s, i) => s.to({ y: 0 }, { delay: 140 + Math.floor(i / 2) * 60 + (i % 2) * 25, config: { ...SPRING.text, precision: 0.05 } }));
+    footSpring.to({ p: 1 }, { delay: 380 });
+    drawer.querySelector<HTMLElement>('[data-drawer-close]')?.focus();
+  };
+  const close = async (restoreFocus = true) => {
+    if (!isOpen) return;
+    isOpen = false;
+    drawer.classList.add('is-closing'); drawer.classList.remove('is-open');
+    drawer.setAttribute('inert', ''); drawer.setAttribute('aria-hidden', 'true');
+    opener.setAttribute('aria-expanded', 'false');
+    wordSprings.forEach((s, i) => s.to({ y: -110 }, { delay: i * 12, config: { ...SPRING.stiff, precision: 0.05 } }));
+    footSpring.to({ p: 0 }, { config: { ...SPRING.stiff, precision: 0.002 } });
+    unlockScroll();
+    if (restoreFocus) opener.focus();
+    await reveal.to({ p: 0 }, { delay: 140, config: { tension: 230, friction: 30, precision: 0.002 } });
+    if (!isOpen) {
+      drawer.classList.remove('is-closing');
+      wordSprings.forEach((s) => s.set({ y: 110 }));
+    }
+  };
+  opener.addEventListener('click', open);
+  drawer.querySelectorAll('[data-drawer-close]').forEach((b) => b.addEventListener('click', () => close()));
+  // Following a link closes the overlay first so the circle can retract before the page changes.
+  drawer.querySelectorAll<HTMLAnchorElement>('nav a').forEach((a) => a.addEventListener('click', (e) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey) return;
+    e.preventDefault();
+    close(false);
+    setTimeout(() => { location.href = a.href; }, 380);
+  }));
+  addEventListener('keydown', (e) => { if (e.key === 'Escape' && isOpen) close(); });
+  matchMedia('(min-width: 1024px)').addEventListener('change', (m) => m.matches && close(false));
+</script>
